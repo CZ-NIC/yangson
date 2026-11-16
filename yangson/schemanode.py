@@ -568,7 +568,8 @@ class InternalNode(SchemaNode):
                 return res
         return None
 
-    def filter_children(self, ctype: ContentType = None) -> list[SchemaNode]:
+    def filter_children(
+            self, ctype: ContentType | None = None) -> list[SchemaNode]:
         """Return receiver's children based on content type.
 
         Args:
@@ -1043,7 +1044,8 @@ class DataNode(SchemaNode):
             self._check_must(inst)        # must expressions
         super()._validate(inst, scope, ctype)
 
-    def _default_instance(self, pnode: InstanceNode, ctype: ContentType,
+    def _default_instance(self, pnode: InstanceNode,
+                          ctype: ContentType | None,
                           lazy: bool = False) -> InstanceNode:
         iname = self.iname()
         if iname in pnode.value:
@@ -1218,7 +1220,8 @@ class ContainerNode(DataNode, InternalNode):
         if propagate:
             self.parent._add_mandatory_child(self)
 
-    def _default_instance(self, pnode: InstanceNode, ctype: ContentType,
+    def _default_instance(self, pnode: InstanceNode,
+                          ctype: ContentType | None,
                           lazy: bool = False) -> InstanceNode:
         if self.presence:
             return pnode
@@ -1465,7 +1468,8 @@ class ListNode(SequenceNode, InternalNode):
             else:
                 allvals |= tups
 
-    def _default_instance(self, pnode: InstanceNode, ctype: ContentType,
+    def _default_instance(self, pnode: InstanceNode,
+                          ctype: ContentType | None,
                           lazy: bool = False) -> InstanceNode:
         return pnode
 
@@ -1542,8 +1546,8 @@ class ChoiceNode(InternalNode):
         """Override the superclass property."""
         return self._mandatory
 
-    def _add_defaults(self, inst: InstanceNode,
-                      ctype: ContentType | None) -> InstanceNode:
+    def _add_defaults(self, inst: InstanceNode, ctype: ContentType | None,
+                      lazy: bool = False) -> InstanceNode:
         if self.when and not self.when.evaluate(inst):
             return inst
         ac = self._active_case(inst.value)
@@ -1763,7 +1767,8 @@ class AnyContentNode(DataNode):
     def from_xml(self, rval: ET.Element, jptr: JSONPointer = "") -> Value:
         super().from_xml(rval, jptr)
 
-    def _default_instance(self, pnode: InstanceNode, ctype: ContentType,
+    def _default_instance(self, pnode: InstanceNode,
+                          ctype: ContentType | None,
                           lazy: bool = False) -> InstanceNode:
         return pnode
 

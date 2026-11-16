@@ -106,7 +106,7 @@ class DataModel:
 
         Args:
             robj: Dictionary representing a raw data tree
-            subschema: Schema path of a subschema (RPC/action or notification)
+            subschema: Schema path of a subschema (RPC/action/notification)
 
         Returns:
             Root instance node.
@@ -127,12 +127,12 @@ class DataModel:
         return RootNode(cooked, schema, self.schema_data, cooked.timestamp)
 
     def from_xml(self, root: ET.Element,
-                 subschema: PrefName | None = None) -> RootNode:
+                 subschema: SchemaPath | None = None) -> RootNode:
         """Create an instance node from a raw data tree.
 
         Args:
-            robj: Dictionary representing a raw data tree.
-            subschema: Identifier of a subschema (RPC/action or notification)
+            root: Root element of an XML tree
+            subschema: Schema path of a subschema (RPC/action/notification)
 
         Returns:
             Root instance node.

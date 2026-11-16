@@ -28,13 +28,13 @@ class ContentType(Flag):
     state = auto()
     """State data and statistics."""
     input = auto()
-    """Input data of an RPC operation or action."""
+    """Input parameters of an RPC operation or action."""
     output = auto()
-    """Output data of an RPC operation or action."""
+    """Output parameters of an RPC operation or action."""
     notification = auto()
-    """Notification data."""
+    """Notification contents."""
     rpc_action = input | output
-    """ Combined data of an RPC operation or action."""
+    """ Combined input and output parameters of an RPC operation or action."""
     nonconfig = state | rpc_action | notification
     """Any data that do not represent configuration."""
     all = config | nonconfig
