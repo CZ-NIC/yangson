@@ -40,24 +40,22 @@ class Statement:
 
     """YANG statement."""
 
+    argument: str | None
+    keyword: YangIdentifier
+    prefix: YangIdentifier | None
+    superstmt: "Statement | None" = None
+    "Parent statement"
+    substatements: list["Statement"]
+
     _escape_table = str.maketrans({'"': '\\"', '\\': '\\\\'})
     """Table for translating characters to their escaped form."""
 
     def __init__(self, kw: YangIdentifier, arg: str | None,
-                 pref: YangIdentifier = None) -> None:
-        """Initialize the class instance.
-
-        Args:
-            kw: Keyword.
-            arg: Argument.
-            sup: Parent statement.
-            sub: List of substatements.
-            pref: Keyword prefix (``None`` for built-in statements).
-        """
+                 pref: YangIdentifier | None = None) -> None:
+        """Initialize the class instance."""
         self.prefix = pref
         self.keyword = kw
         self.argument = arg
-        self.superstmt = None
         self.substatements = []
 
     def __str__(self) -> str:
@@ -71,7 +69,7 @@ class Statement:
         return kw + arg + rest
 
     def find1(self, kw: YangIdentifier, arg: str | None = None,
-              pref: YangIdentifier = None,
+              pref: YangIdentifier | None = None,
               required: bool = False) -> Optional["Statement"]:
         """Return first substatement with the given parameters.
 
@@ -93,7 +91,7 @@ class Statement:
             raise StatementNotFound(str(self), kw)
 
     def find_all(self, kw: YangIdentifier,
-                 pref: YangIdentifier = None) -> list["Statement"]:
+                 pref: YangIdentifier | None = None) -> list["Statement"]:
         """Return the list all substatements with the given keyword and prefix.
 
         Args:
@@ -104,19 +102,19 @@ class Statement:
                 if c.keyword == kw and c.prefix == pref]
 
     def _get_scoped_definition(self, name: YangIdentifier,
-                               kw: YangIdentifier) -> Optional["Statement"]:
+                               kw: YangIdentifier) -> "Statement | None":
         """Search ancestor statements for a scoped (non-importable) definition.
 
         Args:
             name: Name of a grouping or datatype (with no prefix).
             kw: ``grouping`` or ``typedef``.
         """
-        stmt = self.superstmt
+        stmt = self
         while stmt.superstmt:
+            stmt = stmt.superstmt
             res = stmt.find1(kw, name)
             if res:
                 return res
-            stmt = stmt.superstmt
         return None
 
     def get_error_info(self) -> tuple[str | None, str | None]:
@@ -130,18 +128,18 @@ class Statement:
 class ModuleParser(Parser):
     """Parse YANG modules."""
 
+    name: YangIdentifier | None
+    "Expected module name"
+    rev: str
+    "Expected revision date"
+
     unescape_map: Final[dict[str, str]] = {"n": "\n", "t": "\t", '"': '"',
                                            "\\": "\\"}
     """Dictionary for mapping escape sequences to characters."""
 
-    def __init__(self, text: str, name: YangIdentifier = None,
+    def __init__(self, text: str, name: YangIdentifier | None = None,
                  rev: str = "") -> None:
-        """Initialize the parser instance.
-
-        Args:
-            name: Expected module name.
-            rev: Expected revision date.
-        """
+        """Initialize the instance."""
         super().__init__(text)
         self.name = name
         self.rev = rev
@@ -155,7 +153,9 @@ class ModuleParser(Parser):
                 `self.name`.
             ModuleRevisionMismatch: If parsed revision date doesn't match
                 `self.rev`.
-            UnexpectedInput: If top-level statement isn't ``(sub)module``.
+            UnexpectedInput: If the top-level statement isn't ``(sub)module``
+                or ``(sub)module`` or ``revision`` ststements have no
+                arguments.
         """
         self.opt_separator()
         start = self.offset
@@ -163,10 +163,20 @@ class ModuleParser(Parser):
         if res.keyword not in ["module", "submodule"]:
             self.offset = start
             raise UnexpectedInput(self, "'module' or 'submodule'")
-        if self.name is not None and res.argument != self.name:
-            raise ModuleNameMismatch(res.argument, self.name)
+        name = res.argument
+        if name is None:
+            self.offset = start
+            raise UnexpectedInput(self, "module or submodule name")
+        if self.name is not None and name != self.name:
+            raise ModuleNameMismatch(name, self.name)
         revst = res.find1("revision")
-        modrev = revst.argument if revst else ""
+        match revst:
+            case None:
+                modrev = ""
+            case Statement() if revst.argument is not None:
+                modrev = revst.argument
+            case _:
+                raise UnexpectedInput(self, "revision date")
         if self.rev != modrev:
             raise ModuleRevisionMismatch(modrev, self.rev)
         try:
@@ -320,7 +330,7 @@ class ModuleParser(Parser):
             raise UnexpectedInput(self, "';', '{'" +
                                   (" or '+'" if quoted else ""))
 
-    def sq_argument(self) -> str:
+    def sq_argument(self) -> None:
         """Parse single-quoted argument.
 
         Raises:
@@ -329,32 +339,28 @@ class ModuleParser(Parser):
         self.offset += 1
         self._arg += self.up_to("'")
 
-    def dq_argument(self) -> str:
+    def dq_argument(self) -> None:
         """Parse double-quoted argument.
 
         Raises:
             EndOfInput: If past the end of input.
         """
-        def escape():
-            self._escape = True
-            return 1
-        self._escape = False                 # any escaped chars?
         self.offset += 1
         start = self.offset
         self.dfa([
             {  # state 0: argument
                 "": lambda: 0,
                 '"': lambda: -1,
-                "\\": escape
+                "\\": lambda: 1
             },
             {  # state 1: after escape
                 "": lambda: 0
             }])
-        self._arg += (self.unescape(self.input[start:self.offset])
-                      if self._escape else self.input[start:self.offset])
+        argument = self.input[start:self.offset]
+        self._arg += self.unescape(argument) if "\\" in argument else argument
         self.offset += 1
 
-    def unq_argument(self) -> str:
+    def unq_argument(self) -> None:
         """Parse unquoted argument.
 
         Raises:

@@ -87,20 +87,29 @@ RN = TypeVar("RN", int, str)
 
 class DataType(ABC, Generic[S, RS]):
     """Abstract class for YANG data types."""
+    sctx: SchemaContext
+    """Schema context in effect when resolving the type."""
+    default: S | None = None
+    """Default value defined for the type."""
+    units: str | None = None
+    """Units defined for the type, if any."""
+    name: YangIdentifier | None
+    """Name of the type, if defined."""
+    error_tag: str
+    """Error tag, set on type error."""
+    error_message: str
+    """Error message, set on type error."""
 
     dtypes: ClassVar[dict[str, type["DataType"]]]
     """Dictionary mapping type names to classes (set at the end)."""
 
     _option_template = '<option value="{}"{}>{}</option>'
 
-    def __init__(self, sctx: SchemaContext, name: YangIdentifier | None) -> None:
+    def __init__(self, sctx: SchemaContext,
+                 name: YangIdentifier | None) -> None:
         """Initialize the class instance."""
         self.sctx = sctx
-        self.default: S | None = None
         self.name = name
-        self.error_tag: str | None = None
-        self.error_message: str | None = None
-        self.units: str | None = None
 
     @abstractmethod
     def __contains__(self, val: S) -> bool:
@@ -292,11 +301,12 @@ class EmptyType(DataType[tuple[None], list[None]]):
 
 class BitsType(DataType[tuple[str, ...], str]):
     """Class representing YANG "bits" type."""
+    bit: dict[str, int]
 
     def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
         """Initialize the class instance."""
         super().__init__(sctx, name)
-        self.bit: dict[str, int] = {}
+        self.bit = {}
 
     def __contains__(self, val: tuple[str, ...]) -> bool:
         for b in val:
@@ -438,11 +448,7 @@ class BooleanType(DataType[bool, bool]):
 
 class LinearType(DataType[L, str]):
     """Abstract class representing character or byte sequences."""
-
-    def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
-        """Initialize the class instance."""
-        super().__init__(sctx, name)
-        self.length: Intervals[int] | None = None
+    length: Intervals[int] | None = None
 
     def __contains__(self, val: L) -> bool:
         if self.length and len(val) not in self.length:
@@ -470,11 +476,12 @@ class LinearType(DataType[L, str]):
 
 class StringType(LinearType[str]):
     """Class representing YANG "string" type."""
+    patterns: list[Pattern]
 
     def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
         """Initialize the class instance."""
         super().__init__(sctx, name)
-        self.patterns: list[Pattern] = []
+        self.patterns = []
 
     def __contains__(self, val: str) -> bool:
         if not isinstance(val, str):
@@ -561,11 +568,12 @@ class BinaryType(LinearType[bytes]):
 
 class EnumerationType(DataType[str, str]):
     """Class representing YANG "enumeration" type."""
+    enum: dict[str, int]
 
     def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
         """Initialize the class instance."""
         super().__init__(sctx, name)
-        self.enum: dict[str, int] = {}
+        self.enum = {}
 
     def __contains__(self, val: str) -> bool:
         if val in self.enum:
@@ -625,11 +633,7 @@ class EnumerationType(DataType[str, str]):
 
 class LinkType(DataType[S, RS]):
     """Abstract class for instance-referencing types."""
-
-    def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
-        """Initialize the class instance."""
-        super().__init__(sctx, name)
-        self.require_instance: bool = True
+    require_instance: bool = True
 
     def _handle_restrictions(self, stmt: Statement,
                              sctx: SchemaContext) -> None:
@@ -639,13 +643,8 @@ class LinkType(DataType[S, RS]):
 
 class LeafrefType(LinkType[ScalarValue, RawScalar]):
     """Class representing YANG "leafref" type."""
-
     path: Expr
     ref_type: DataType
-
-    def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
-        """Initialize the class instance."""
-        super().__init__(sctx, name)
 
     def __contains__(self, val: ScalarValue) -> bool:
         return val in self.ref_type
@@ -738,11 +737,12 @@ class InstanceIdentifierType(LinkType[InstanceRoute, InstanceIdentifier]):
 
 class IdentityrefType(DataType[QualName, YangIdentifier]):
     """Class representing YANG "identityref" type."""
+    bases: list[QualName]
 
     def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
         """Initialize the class instance."""
         super().__init__(sctx, name)
-        self.bases: list[QualName] = []
+        self.bases = []
 
     def __contains__(self, val: QualName) -> bool:
         for b in self.bases:
@@ -824,11 +824,7 @@ class IdentityrefType(DataType[QualName, YangIdentifier]):
 
 class NumericType(DataType[N, RN]):
     """Abstract class for numeric data types."""
-
-    def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
-        """Initialize the class instance."""
-        super().__init__(sctx, name)
-        self.range: Intervals[N] | None = None
+    range: Intervals[N] | None = None
 
     def __contains__(self, val: object) -> bool:
         if not isinstance(val, (int, Decimal)):
@@ -872,11 +868,7 @@ class NumericType(DataType[N, RN]):
 
 class Decimal64Type(NumericType[Decimal, str]):
     """Class representing YANG "decimal64" type."""
-
-    def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
-        """Initialize the class instance."""
-        super().__init__(sctx, name)
-        self._epsilon = Decimal(0)
+    _epsilon = Decimal(0)
 
     def __contains__(self, val: object) -> bool:
         if not isinstance(val, Decimal):
@@ -1108,11 +1100,12 @@ class Uint64Type(IntegralType[str]):
 
 class UnionType(DataType[ScalarValue, RawScalar]):
     """Class representing YANG "union" type."""
+    types: list[DataType]
 
     def __init__(self, sctx: SchemaContext, name: YangIdentifier) -> None:
         """Initialize the class instance."""
         super().__init__(sctx, name)
-        self.types: list[DataType] = []
+        self.types = []
 
     def __contains__(self, val: ScalarValue) -> bool:
         for t in self.types:

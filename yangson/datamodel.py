@@ -35,11 +35,15 @@ from .instance import InstanceIdParser, ResourceIdParser, RootNode
 from .instroute import InstanceRoute
 from .schemadata import SchemaContext, SchemaData
 from .schemanode import DataNode, InternalNode, RawObject, SchemaNode, SchemaTreeNode
-from .typealiases import DataPath, PrefName, SchemaPath
+from .typealiases import DataPath, RawValue, SchemaPath
 
 
 class DataModel:
     """Basic user-level entry point to Yangson library."""
+
+    schema_data: SchemaData
+    schema: SchemaTreeNode
+    yang_library: dict[str, RawValue]
 
     @classmethod
     def from_file(cls, name: str, mod_path: Sequence[str] = (".",),
