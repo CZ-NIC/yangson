@@ -87,7 +87,7 @@ def get_parser() -> argparse.ArgumentParser:
         "instance", metavar="INSTANCE", help="JSON instance file")
     validate_parser.add_argument(
         "-s", "--scope", choices=["syntax", "semantics", "all"],
-        help="validation scope (default: all")
+        help="validation scope (default: all)")
     validate_parser.add_argument(
         "-c", "--ctype",
         choices=["config", "state", "input", "output", "notification",
