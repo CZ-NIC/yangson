@@ -760,10 +760,13 @@ class InternalNode(SchemaNode):
     def _add_defaults(self, inst: InstanceNode, ctype: ContentType | None,
                       lazy: bool = False) -> InstanceNode:
         for c in self.filter_children(ctype):
-            if isinstance(c, DataNode):
-                inst = c._default_instance(inst, ctype, lazy)
-            elif not isinstance(c, (RpcActionNode, NotificationNode)):
-                inst = c._add_defaults(inst, ctype)
+            match c:
+                case DataNode():
+                    inst = c._default_instance(inst, ctype, lazy)
+                case RpcActionNode() | NotificationNode():
+                    continue
+                case _:
+                    inst = c._add_defaults(inst, ctype)
         return inst
 
     def _state_roots(self) -> list[SchemaNode]:
