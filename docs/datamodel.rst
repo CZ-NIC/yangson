@@ -148,8 +148,8 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
       Instances of actions or RPC operations are JSON objects
       containing input or output parameters, or both combined,
       encapsulated in objects with names ``<modulename>:input`` or
-      ``<modulename>:output``, respectively, qualified with the name
-      of the module in which the action or RPC is defined.
+      ``<modulename>:output``, respectively, where ``<modulename>`` is
+      the name of the module in which the action or RPC is defined.
 
       .. doctest::
 

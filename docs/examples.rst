@@ -71,19 +71,19 @@ This example is used in the documentation of the :mod:`.instance` and
 .. shtest::
    :cwd: examples/ex2
 
-   $ yangson -p .:../../../yang-modules/ietf yang-library-ex2.json tree
+   $ yangson yang-library-ex2.json -p .:../../../yang-modules/ietf tree
    +--rw example-2:bag
-   |  +--ro bar <boolean>
-   |  +--rw baz? <decimal64>
-   |  +--rw foo# [number]
-   |     +--rw in-words? <string>
-   |     +--rw number <uint64>
-   |     +--rw prime? <boolean>
-   +---x example-2:lucky-number
-      +---w input
-      |  +---w date <date(string)>
-      +--ro output
-         +--ro number <uint8>
+      +--ro bar <boolean>
+      +--rw baz? <decimal64>
+      +--rw foo# [number]
+         +---x in-base
+         |  +---w input
+         |  |  +---w base <uint8>
+         |  +--ro output
+         |     +--ro result <string>
+         +--rw in-words? <string>
+         +--rw number <uint64>
+         +--rw prime? <boolean>
 
 .. rubric:: YANG Library
 
@@ -126,9 +126,9 @@ File: ``example-data.yaml``
 
 RPC input and output data:
 
-File: ``rpc-in-out.json``
+File: ``action-in-out.json``
 
-.. literalinclude:: examples/ex2/rpc-in-out.json
+.. literalinclude:: examples/ex2/action-in-out.json
    :language: json
 
 .. _sec-ex3:

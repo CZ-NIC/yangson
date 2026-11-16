@@ -33,7 +33,9 @@ specification, see section `3`_ of [RFC7950]_.
    content type
 
       Character of a schema node, i.e. whether it represents
-      configuration, non-configuration, or both. Represented by the
+      configuration, state data, input or output parameters of an
+      action or RPC operation, notification payload or certain
+      combination of the above. Content type values are defined by the
       enumeration :data:`~.enumerations.ContentType`.
 
    qualified name

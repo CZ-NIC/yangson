@@ -208,9 +208,14 @@ The approach adopted by the *Yangson* library is to assign a content
 type to every :class:`~.schemadata.SchemaNode`. The values are members of
 the enumeration :class:`~.enumerations.ContentType`:
 
-* :attr:`~.ContentType.config`
-* :attr:`~.ContentType.nonconfig`
-* :attr:`~.ContentType.all`
+* :attr:`~.ContentType.config` – configuration
+* :attr:`~.ContentType.state` – state data
+* :attr:`~.ContentType.input` – input parameters of an action or RPC
+* :attr:`~.ContentType.output` – output parameters of an action or RPC operation
+* :attr:`~.ContentType.rpc_action` – combined input and output parameters of an action or RPC operation
+* :attr:`~.ContentType.notification` – notification contents
+* :attr:`~.ContentType.nonconfig` – any data that do not represent configuration
+* :attr:`~.ContentType.all` – any/all data.
 
 All non-terminal schema nodes (**container**, **list**, **choice**
 and **case**) that represent configuration have the content type
@@ -221,8 +226,6 @@ Content type of terminal data nodes (**leaf**, **leaf-list**,
 **anydata** and **anyxml**) depends on whether they represent
 configuration or not, i.e. it is either :attr:`~.ContentType.config`
 or :attr:`~.ContentType.nonconfig`.
-
-Other nodes always have content type :attr:`~ContentType.nonconfig`.
 
 The method :meth:`.SchemaNode.content_type` returns the content type
 of the receiver.

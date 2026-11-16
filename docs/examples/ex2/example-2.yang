@@ -6,10 +6,6 @@ module example-2 {
 
   prefix ex2;
 
-  import ietf-yang-types {
-    prefix yang;
-  }
-
   container bag {
     list foo {
       key "number";
@@ -32,6 +28,24 @@ module example-2 {
         type boolean;
 	default "false";
       }
+      action in-base {
+        input {
+          leaf base {
+            type uint8 {
+              range "1..16";
+            }
+            mandatory true;
+          }
+        }
+        output {
+          leaf result {
+            type string {
+              pattern "[0-9a-fA-F]+";
+            }
+            mandatory true;
+      }
+    }
+  }
     }
     leaf bar {
       type boolean;
@@ -44,21 +58,6 @@ module example-2 {
         fraction-digits 7;
       }
       default "0";
-    }
-  }
-
-  rpc lucky-number {
-    input {
-      leaf date {
-        type yang:date;
-        mandatory true;
-        }
-      }
-    output {
-      leaf number {
-        type uint8;
-        mandatory true;
-      }
     }
   }
 }

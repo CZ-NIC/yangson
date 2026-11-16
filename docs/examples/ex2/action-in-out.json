@@ -1,8 +1,8 @@
 {
   "example-2:input": {
-    "date": "2026-10-12"
+    "base": 16
   },
   "example-2:output": {
-    "number": 67
+    "result": "C0FFEE"
   }
 }

@@ -370,7 +370,7 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
          >>> bsn.get_data_child('baz', 'example-4-a').qual_name
          ('baz', 'example-4-a')
 
-   .. method:: filter_children(ctype: ContentType = None) -> List[SchemaNode]
+   .. method:: filter_children(ctype: ContentType | None = None) -> List[SchemaNode]
 
       Return the list of receiver's children that are of the :term:`content
       type` specified by the argument *ctype*. If the argument is

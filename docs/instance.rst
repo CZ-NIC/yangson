@@ -32,7 +32,7 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
 .. doctest::
 
    >>> dm = DataModel.from_file('yang-library-ex2.json',
-   ... [".", "../../../yang-modules/ietf"])
+   ... mod_path=[".", "../../../yang-modules/ietf"])
    >>> with open('example-data.json') as infile:
    ...   ri = json.load(infile)
    >>> inst = dm.from_raw(ri)
@@ -557,21 +557,15 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
         above.
 
       The *ctype* argument specifies the content type of the validated
-      instance:
-
-      * :attr:`.ContentType.config` is used for configuration data
-
-      * :attr:`.ContentType.state` is used for read-only state data
-
-      * :attr:`.ContentType.all` is used for combined configuration
-        and state data.
+      instance. Possible values are defined by the
+      :class:`~.ContentType` enumeration.
 
       If the value of the *ctype* parameter is ``None``, which is the
       default, then the content type is set to the content type of the
       schema node corresponding to the receiver instance. In
       particular, when validating complete datastore contents the
-      ``None`` value means that the instance data will be treated as
-      :attr:`.ContentType.all`.
+      ``None`` value of the *ctype* parameter means that the instance
+      data will be treated as :attr:`.ContentType.all`.
 
       The method returns ``None`` if the validation succeeds,
       otherwise one of the following exceptions is raised:
@@ -604,7 +598,7 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
          ...
          yangson.exceptions.SchemaError: {/example-2:bag} member-not-allowed: baz
 
-   .. method:: add_defaults(ctype: ContentType = None) -> InstanceNode
+   .. method:: add_defaults(ctype: ContentType | None = None) -> InstanceNode
 
       Return a new instance node that is a copy of the receiver
       extended with default values specified the data model. Only

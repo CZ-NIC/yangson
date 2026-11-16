@@ -74,10 +74,10 @@ Data Model and Options
 
       module-or-submodule-name ['@' revision-date] '.yang'
 
-.. option:: -S <subschema>, --subschema <subschema>
+.. option:: -S <schema_path>, --subschema <schema_path>
 
    Use only a subtree of the schema that corresponds to an action, RPC or
-   notification. The *<subschema>* argument is a :term:`schema path`
+   notification. The *<schema_path>* argument is a :term:`schema path`
    pointing to the root of the selected subschema.
 
 Commands
