@@ -105,6 +105,13 @@ specification, see section `3`_ of [RFC7950]_.
           sec. `7.9.2`_). Therefore, they have to appear in schema
           paths and schema routes traversing them.
 
+   subschema
+
+      A schema node that is an instance of (a subclass of)
+      :class:`~.SchemaTreeNode`, i.e. the root of either the main schema
+      or one of subordinate schemas corresponding to an action, RPC
+      operation or notification.
+
    data path
 
        A special form of :term:`schema path` containing only names of

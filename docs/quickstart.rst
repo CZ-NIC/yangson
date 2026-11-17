@@ -152,9 +152,9 @@ Action Input and Output
 We can validate instances of input and/or output data of actions or
 RPC operations as well as notifications almost exactly as
 configuration and state data, except that we have to specify the
-desired *subschema* to methods that load instance data. We achieve
+desired :term:`subschema` to methods that load instance data. We achieve
 this by supplying the ``subschema`` parameter to such methods
-containing the :term:`schema path` pointing to the root schema node of
+containing the :term:`schema path` pointing to the subschema of
 the action, RPC operation or notification. Let's try it now on the
 ``in-base`` action defined in our YANG module. The file
 ``action-in-out.json`` contains both RPC input and output data:
@@ -182,6 +182,13 @@ including only one of the JSON object members ``example-2:input`` or
 ``example-2:output``, and setting the *ctype* parameter to
 :attr:`.ContentType.input` or :attr:`.ContentType.output`,
 respectively.
+
+The list of all subschemas defined in a data model can be obtained using the :meth:`.DataModel.subschemas` method:
+
+.. doctest::
+
+   >>> [s.schema_path() for s in dm.subschemas()]
+   ['/example-2:bag/foo/in-base']
 
 Coverage of test examples
 =========================
