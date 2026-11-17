@@ -76,8 +76,8 @@ Data Model and Options
 
 .. option:: -S <schema_path>, --subschema <schema_path>
 
-   Use only a subtree of the schema that corresponds to an action, RPC or
-   notification. The *<schema_path>* argument is a :term:`schema path`
+   Use only a subtree of the schema that corresponds to an action, RPC
+   or notification. The *<schema_path>* argument is a schema path
    pointing to the root of the selected subschema.
 
 Commands
@@ -107,6 +107,13 @@ Print the schema digest in JSON format as a simplified specification
 of the schema. It is intended to be used in constrained environments
 such as web applications.
 
+subschemas
+----------
+
+Print schema paths of all subschemas, i.e. actions, RPC
+operations and notifications. Each path can be used as a value of the
+:option:`--subschema` option.
+
 .. _dump-cmd:
 
 dump
@@ -123,7 +130,8 @@ Dump the serialized (pickled) data model object to a file.
 tree
 ----
 
-Print the tree diagram of the complete data model as ASCII art.
+Print a tree diagram of the complete schema or a selected subschema
+as ASCII art.
 
 .. option:: -n, --no_types
 

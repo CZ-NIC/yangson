@@ -16,7 +16,6 @@
 # along with Yangson.  If not, see <http://www.gnu.org/licenses/>.
 
 """This module defines the parser and entry point for the yangson CLI tool."""
-
 import argparse
 import importlib.metadata
 import json
@@ -41,6 +40,7 @@ from yangson.exceptions import (
     SemanticError,
     YangTypeError,
 )
+from yangson.schemanode import NotificationNode, RpcActionNode
 from yangson.typealiases import SchemaPath
 
 
@@ -72,6 +72,8 @@ def get_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command")
     subparsers.add_parser(
         "schema-id", help="print unique module set id")
+    subparsers.add_parser(
+        "subschemas", help="print all actions, RPCs and notifications")
     subparsers.add_parser(
         "digest", help="print schema digest in JSON format")
     dump_parser = subparsers.add_parser(
@@ -195,6 +197,32 @@ def main(model: str | None = None, pickled: bool = False,
         return 0
     if command == "digest":
         print(dm.schema_digest())
+        return 0
+    if command == "subschemas":
+        actions = []
+        rpcs = []
+        notifs = []
+        for sub in dm.subschemas():
+            path = sub.schema_path()
+            match sub:
+                case NotificationNode():
+                    notifs.append(path)
+                case RpcActionNode() if sub.parent is dm.schema:
+                    rpcs.append(path)
+                case _:
+                    actions.append(path)
+        if actions:
+            print("Actions:")
+            for path in sorted(actions):
+                print("   ", path)
+        if rpcs:
+            print("RPC operations:")
+            for path in sorted(rpcs):
+                print("   ", path)
+        if notifs:
+            print("Notifications:")
+            for path in sorted(notifs):
+                print("   ", path)
         return 0
     if command == "dump":
         if dumpfile is None:
