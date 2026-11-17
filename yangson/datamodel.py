@@ -196,6 +196,20 @@ class DataModel:
                     node = child
         return child
 
+    def get_subschemas(self) -> list[SchemaTreeNode]:
+        """Return list of all subschema roots."""
+        res = []
+        todo: list[InternalNode] = [self.schema]
+        while todo:
+            node = todo.pop()
+            for child in node.children:
+                match child:
+                    case SchemaTreeNode():
+                        res.append(child)
+                    case InternalNode():
+                        todo.append(child)
+        return res
+
     def ascii_tree(self, no_types: bool = False,
                    val_count: bool = False) -> str:
         """Generate ASCII art representation of the schema tree.

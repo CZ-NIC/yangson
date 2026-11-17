@@ -338,6 +338,10 @@ def test_schema(data_model):
     assert data_model.get_data_node("/test:contA/listA/contD/leafM") is None
     assert data_model.get_data_node("/testb:noA/leafO") is None
 
+def test_subchemas(data_model):
+    assert sorted([s.schema_path() for s in data_model.get_subschemas()]) == [
+        "/test:contA/listA/contD/acA","/testb:noA", "/testb:rpcA"]
+
 def test_tree(data_model):
     assert data_model.ascii_tree() == tree
 
