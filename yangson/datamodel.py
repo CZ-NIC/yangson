@@ -105,54 +105,32 @@ class DataModel:
         return hashlib.sha1("".join(fnames).encode("ascii")).hexdigest()
 
     def from_raw(self, robj: RawObject,
-                 subschema: SchemaPath | None = None) -> RootNode:
+                 subschema: SchemaPath = "/") -> RootNode:
         """Create an instance node from a raw data tree.
 
         Args:
             robj: Dictionary representing a raw data tree
-            subschema: Schema path of a subschema (RPC/action/notification)
+            subschema: Schema path of a subschema (schema tree node)
 
         Returns:
             Root instance node.
         """
-        if subschema:
-            subsn = self.get_schema_node(subschema)
-            match subsn:
-                case None:
-                    raise NonexistentSchemaNode(subschema)
-                case SchemaTreeNode():
-                    schema = subsn
-                case _:
-                    raise BadSchemaNodeType(subsn.schema_path(),
-                                        "rpc/action or notification")
-        else:
-            schema = self.schema
+        schema = self.get_subschema(subschema)
         cooked = schema.from_raw(robj)
         return RootNode(cooked, schema, self.schema_data, cooked.timestamp)
 
     def from_xml(self, root: ET.Element,
-                 subschema: SchemaPath | None = None) -> RootNode:
+                 subschema: SchemaPath = "/") -> RootNode:
         """Create an instance node from a raw data tree.
 
         Args:
             root: Root element of an XML tree
-            subschema: Schema path of a subschema (RPC/action/notification)
+            subschema: Schema path of a subschema (schema tree node)
 
         Returns:
             Root instance node.
         """
-        if subschema:
-            subsn = self.get_schema_node(subschema)
-            match subsn:
-                case None:
-                    raise NonexistentSchemaNode(subschema)
-                case SchemaTreeNode():
-                    schema = subsn
-                case _:
-                    raise BadSchemaNodeType(subsn.schema_path(),
-                                        "rpc/action or notification")
-        else:
-            schema = self.schema
+        schema = self.get_subschema(subschema)
         cooked = schema.from_xml(root)
         return RootNode(cooked, schema, self.schema_data,
                         cooked.timestamp)
@@ -171,6 +149,32 @@ class DataModel:
         """
         return self.schema.get_schema_descendant(
             self.schema_data.path2route(path))
+
+    def get_subschema(
+            self, subschema: SchemaPath = "/") -> SchemaTreeNode:
+        """Return root of a subschema.
+
+        Args:
+            subschema: Schema path of a subschema
+
+        Returns:
+            Schema tree node corresponding to the subschema or main schema
+
+        Raises:
+            InvalidSchemaPath: subschema argument isn't a valid schema path
+            NonexistentSchemaNode: node pointed to by subschema doesn't exist
+            BadSchemaNodeType: node pointed to by subschema isn't
+                a SchemaTreeNode
+        """
+        subsn = self.get_schema_node(subschema)
+        match subsn:
+            case None:
+                raise NonexistentSchemaNode(subschema)
+            case SchemaTreeNode():
+                return subsn
+            case _:
+                raise BadSchemaNodeType(subsn.schema_path(),
+                                    "rpc/action or notification")
 
     def get_data_node(self, path: DataPath) -> DataNode | None:
         """Return the data node addressed by a data path.
@@ -196,8 +200,8 @@ class DataModel:
                     node = child
         return child
 
-    def get_subschemas(self) -> list[SchemaTreeNode]:
-        """Return list of all subschema roots."""
+    def subschemas(self) -> list[SchemaTreeNode]:
+        """Return list of all subschemas (actions/RPCs/notifications)."""
         res = []
         todo: list[InternalNode] = [self.schema]
         while todo:
@@ -211,17 +215,20 @@ class DataModel:
         return res
 
     def ascii_tree(self, no_types: bool = False,
-                   val_count: bool = False) -> str:
-        """Generate ASCII art representation of the schema tree.
+                   val_count: bool = False,
+                   subschema: SchemaPath = "/") -> str:
+        """Generate tree diagram of a (sub)schema.
 
         Args:
-            no_types: Suppress output of data type info.
-            val_count: Show accumulated validation counts.
+            no_types: Suppress output of data type info
+            val_count: Show accumulated validation counts
+            subschema: schema path pointing to a subschema
 
         Returns:
-            String with the ASCII tree.
+            String with the tree diagram as ASCII art.
         """
-        return self.schema._ascii_tree("", no_types, val_count)
+        return self.get_subschema(subschema)._ascii_tree(
+            "", no_types, val_count)
 
     def clear_val_counters(self):
         """Clear validation counters in the entire schema tree."""

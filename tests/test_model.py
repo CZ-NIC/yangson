@@ -146,6 +146,13 @@ x--rw test:contT
       +--ro llistC* <boolean>
 """
 
+rpc_tree = """+---w input
+|  +---w leafK? <typA(int16)>
++--ro output
+   +--ro llistC* <boolean>
+"""
+
+
 @pytest.fixture
 def data_model():
     return DataModel.from_file("yang-modules/test/yang-library.json",
@@ -339,11 +346,12 @@ def test_schema(data_model):
     assert data_model.get_data_node("/testb:noA/leafO") is None
 
 def test_subchemas(data_model):
-    assert sorted([s.schema_path() for s in data_model.get_subschemas()]) == [
+    assert sorted([s.schema_path() for s in data_model.subschemas()]) == [
         "/test:contA/listA/contD/acA","/testb:noA", "/testb:rpcA"]
 
 def test_tree(data_model):
     assert data_model.ascii_tree() == tree
+    assert data_model.ascii_tree(subschema="/testb:rpcA") == rpc_tree
 
 def test_types(data_model):
     # type conversions

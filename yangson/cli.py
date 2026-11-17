@@ -30,6 +30,7 @@ from yangson.exceptions import (
     BadSchemaNodeType,
     BadYangLibraryData,
     FeaturePrerequisiteError,
+    InvalidSchemaPath,
     ModuleNotFound,
     ModuleNotRegistered,
     MultipleImplementedRevisions,
@@ -95,8 +96,12 @@ def get_parser() -> argparse.ArgumentParser:
         help="content type of the data instance")
     return parser
 
+def errmsg(text: str) -> None:
+    """Print error message to stderr."""
+    print(text, file=sys.stderr)
+
 def main(model: str | None = None, pickled: bool = False,
-         path: str | None = None, subschema: SchemaPath | None = None,
+         path: str | None = None, subschema: SchemaPath = "/",
          command: str | None = None, no_types: bool = False,
          dumpfile: str | None = None, ctype: ContentType | None = None,
          scope: ValidationScope = ValidationScope.all,
@@ -142,7 +147,7 @@ def main(model: str | None = None, pickled: bool = False,
             with open(model, "rb") as pif:
                 dm = pickle.load(pif)
         except (FileNotFoundError, pickle.UnpicklingError) as e:
-            print("Pickle file:", str(e), file=sys.stderr)
+            errmsg("Pickle file: " + str(e))
             return 1
     else:
         try:
@@ -150,26 +155,25 @@ def main(model: str | None = None, pickled: bool = False,
                 yl = ylf.read()
         except (FileNotFoundError, PermissionError, UnicodeDecodeError,
                 json.decoder.JSONDecodeError) as e:
-            print("YANG library:", str(e), file=sys.stderr)
+            errmsg("YANG library: " + str(e))
             return 1
         sp = path if path else os.environ.get("YANG_MODPATH", ".")
         try:
             dm = DataModel(yl, tuple(sp.split(":")))
         except BadYangLibraryData as e:
-            print("Invalid YANG library:", str(e), file=sys.stderr)
+            errmsg("Invalid YANG library: " + str(e))
             return 2
         except FeaturePrerequisiteError as e:
-            print("Unsupported pre-requisite feature:", str(e),
-                  file=sys.stderr)
+            errmsg("Unsupported pre-requisite feature: " + str(e))
             return 2
         except MultipleImplementedRevisions as e:
-            print("Multiple implemented revisions:", str(e), file=sys.stderr)
+            errmsg("Multiple implemented revisions: " + str(e))
             return 2
         except ModuleNotFound as e:
-            print("Module not found:", str(e), file=sys.stderr)
+            errmsg("Module not found: " + str(e))
             return 2
         except ModuleNotRegistered as e:
-            print("Module not registered:", str(e), file=sys.stderr)
+            errmsg("Module not registered: " + str(e))
             return 2
     if command is None:
         return 0
@@ -177,7 +181,17 @@ def main(model: str | None = None, pickled: bool = False,
         print(dm.module_set_id())
         return 0
     if command == "tree":
-        print(dm.ascii_tree(no_types))
+        try:
+            print(dm.ascii_tree(no_types, subschema=subschema))
+        except InvalidSchemaPath:
+            errmsg("Invalid schema path: " + subschema)
+            return 1
+        except BadSchemaNodeType:
+            errmsg("Not an RPC/action or notification: " + subschema)
+            return 1
+        except NonexistentSchemaNode:
+            errmsg("Subschema not found: " + subschema)
+            return 1
         return 0
     if command == "digest":
         print(dm.schema_digest())
@@ -190,42 +204,44 @@ def main(model: str | None = None, pickled: bool = False,
                 pickle.dump(dm, pif, pickle.HIGHEST_PROTOCOL)
                 return 0
             except pickle.PicklingError as e:
-                print("Pickling failed:", str(e), file=sys.stderr)
+                errmsg("Pickling failed: " + str(e))
     # command: validate
     if not instance:
-        print("Instance data: no file specified", file=sys.stderr)
+        errmsg("Instance data: no file specified")
         return 1
     try:
         with open(instance, encoding="utf-8") as instf:
             itxt = json.load(instf)
     except (FileNotFoundError, PermissionError, UnicodeDecodeError,
             json.decoder.JSONDecodeError) as e:
-        print("Instance data:", str(e), file=sys.stderr)
+        errmsg("Instance data: " + str(e))
         return 1
     try:
         i = dm.from_raw(itxt, subschema)
     except RawMemberError as e:
-        print("Illegal object member:", str(e), file=sys.stderr)
+        errmsg("Illegal object member: " + str(e))
         return 3
     except RawTypeError as e:
-        print("Invalid type:", str(e), file=sys.stderr)
+        errmsg("Invalid type: " + str(e))
         return 3
+    except InvalidSchemaPath:
+        errmsg("Invalid schema path: " + subschema)
+        return 1
     except BadSchemaNodeType:
-        print("Not an RPC/action or notification: ", subschema,
-              file=sys.stderr)
-        return 3
+        errmsg("Not an RPC/action or notification: " + subschema)
+        return 1
     except NonexistentSchemaNode:
-        print("Subschema", subschema, "not found", file=sys.stderr)
-        return 3
+        errmsg("Subschema not found: " + subschema)
+        return 1
     try:
         i.validate(scope, ctype)
     except SchemaError as e:
-        print("Schema error:", str(e), file=sys.stderr)
+        errmsg("Schema error: " + str(e))
         return 3
     except SemanticError as e:
-        print("Semantic error:", str(e), file=sys.stderr)
+        errmsg("Semantic error: " + str(e))
         return 3
     except YangTypeError as e:
-        print("Invalid type:", str(e), file=sys.stderr)
+        errmsg("Invalid type: " + str(e))
         return 3
     return 0
