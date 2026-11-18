@@ -240,14 +240,19 @@ class DataModel:
     def parse_resource_id(self, text: str) -> InstanceRoute:
         return ResourceIdParser(text, self.schema).parse()
 
-    def schema_digest(self) -> str:
-        """Generate schema digest (to be used primarily by clients).
+    def schema_digest(self, subschema: SchemaPath = "/") -> str:
+        """Generate schema digest of the main schema or subschema.
+
+        Args:
+            subschema: schema path pointing to a subschema
 
         Returns:
-            Condensed information about the schema in JSON format.
+            Condensed information about the schema in JSON format
         """
-        res = self.schema.node_digest()
-        res["config"] = True
+        sub = self.get_subschema(subschema)
+        res = sub.node_digest()
+        if sub == self.schema:
+            res["config"] = True
         return json.dumps(res)
 
     def _build_schema(self) -> None:

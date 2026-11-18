@@ -303,13 +303,14 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
       the name of a list or leaf-list, with no keys or value
       specified.
 
-   .. method:: schema_digest() -> str
+   .. method:: schema_digest(subschema: SchemaPath = "/") -> str
 
-      Generate a :term:`schema digest` of the data model. The returned
-      string contains a structure of JSON objects that follows the
-      data model hierarchy. Every JSON object also contains members
-      with information about the corresponding data node (including
-      the anonymous root node) as described below.
+      Generate a :term:`schema digest` of the main schema or a
+      :term:`subschema`. The returned string contains a structure of
+      JSON objects that follows the data model hierarchy. Every JSON
+      object also contains members with information about the
+      corresponding data node (including the anonymous root node) as
+      described below.
 
       * The following members are available for all nodes that have them:
 
@@ -351,6 +352,8 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
 
          >>> len(dm.schema_digest())
          499
+         >>> len(dm.schema_digest("/example-1:howdy"))
+         256
 
 .. _3.5.3: https://rfc-editor.org/rfc/rfc8040.html#section-3.5.3
 .. _6.1: https://rfc-editor.org/rfc/rfc7951.html#section-6.1
