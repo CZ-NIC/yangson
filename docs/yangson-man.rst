@@ -78,7 +78,9 @@ Data Model and Options
 
    Use only a subtree of the schema that corresponds to an action, RPC
    or notification. The *<schema_path>* argument is a schema path
-   pointing to the root of the selected subschema.
+   pointing to the root of the selected subschema. This option is
+   ignored for the :ref:`schema-id-cmd`, :ref:`subschemas-cmd` and
+   :ref:`dump-cmd` commands.
 
 Commands
 ========
@@ -94,6 +96,8 @@ the data model and exits silently if no errors are found.
 
 The following subsections describe the available commands together with their arguments, if there are any.
 
+.. _schema-id-cmd:
+
 schema-id
 ---------
 
@@ -104,8 +108,10 @@ digest
 ------
 
 Print the schema digest in JSON format as a simplified specification
-of the schema. It is intended to be used in constrained environments
-such as web applications.
+of the main schema or subschema. It is intended to be used in
+constrained environments such as web applications.
+
+.. _subschemas-cmd:
 
 subschemas
 ----------
@@ -130,7 +136,7 @@ Dump the serialized (pickled) data model object to a file.
 tree
 ----
 
-Print a tree diagram of the complete schema or a selected subschema
+Print a tree diagram of the main schema or a selected subschema
 as ASCII art.
 
 .. option:: -n, --no_types
@@ -140,7 +146,7 @@ as ASCII art.
 validate
 --------
 
-Validate a JSON instance object against the complete data model or a
+Validate a JSON instance object against the complete data model or its
 subschema.
 
 An instance object that is to be validated against the subschema of an

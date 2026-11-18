@@ -40,6 +40,7 @@ from yangson.exceptions import (
     SemanticError,
     YangTypeError,
 )
+from yangson.instance import RootNode
 from yangson.schemanode import NotificationNode, RpcActionNode
 from yangson.typealiases import SchemaPath
 
@@ -132,7 +133,7 @@ def main(model: str | None = None, pickled: bool = False,
         path = args.path if args.path else path
         pickled = args.pickled if args.pickled else pickled
         subschema = args.subschema if args.subschema else subschema
-        if subschema and subschema[0] != "/":
+        if subschema[0] != "/":
             subschema = "/" + subschema
         command = args.command if args.command else command
         match command:
@@ -151,6 +152,7 @@ def main(model: str | None = None, pickled: bool = False,
         except (FileNotFoundError, pickle.UnpicklingError) as e:
             errmsg("Pickle file: " + str(e))
             return 1
+        schema = dm.schema
     else:
         try:
             with open(model, encoding="utf-8") as ylf:
@@ -177,14 +179,8 @@ def main(model: str | None = None, pickled: bool = False,
         except ModuleNotRegistered as e:
             errmsg("Module not registered: " + str(e))
             return 2
-    if command is None:
-        return 0
-    if command == "schema-id":
-        print(dm.module_set_id())
-        return 0
-    if command == "tree":
         try:
-            print(dm.ascii_tree(no_types, subschema=subschema))
+            schema = dm.get_subschema(subschema)
         except InvalidSchemaPath:
             errmsg("Invalid schema path: " + subschema)
             return 1
@@ -194,9 +190,19 @@ def main(model: str | None = None, pickled: bool = False,
         except NonexistentSchemaNode:
             errmsg("Subschema not found: " + subschema)
             return 1
+    if command is None:
+        return 0
+    if command == "schema-id":
+        print(dm.module_set_id())
+        return 0
+    if command == "tree":
+        print(schema._ascii_tree("", no_types, False))
         return 0
     if command == "digest":
-        print(dm.schema_digest())
+        dig = schema.node_digest()
+        if schema == dm.schema:
+            dig["config"] = True
+        print(json.dumps(dig))
         return 0
     if command == "subschemas":
         actions = []
@@ -245,22 +251,14 @@ def main(model: str | None = None, pickled: bool = False,
         errmsg("Instance data: " + str(e))
         return 1
     try:
-        i = dm.from_raw(itxt, subschema)
+        cooked = schema.from_raw(itxt)
+        i = RootNode(cooked, schema, dm.schema_data, cooked.timestamp)
     except RawMemberError as e:
         errmsg("Illegal object member: " + str(e))
         return 3
     except RawTypeError as e:
         errmsg("Invalid type: " + str(e))
         return 3
-    except InvalidSchemaPath:
-        errmsg("Invalid schema path: " + subschema)
-        return 1
-    except BadSchemaNodeType:
-        errmsg("Not an RPC/action or notification: " + subschema)
-        return 1
-    except NonexistentSchemaNode:
-        errmsg("Subschema not found: " + subschema)
-        return 1
     try:
         i.validate(scope, ctype)
     except SchemaError as e:
