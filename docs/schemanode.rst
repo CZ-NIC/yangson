@@ -307,6 +307,17 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
          >>> type(cooked)
          <class 'yangson.instvalue.ObjectValue'>
 
+   .. method:: node_digest() -> dict[str, Any]
+
+      Return a dictionary of receiver's properties and contents
+      intended as a contribution to :term:`schema digest`. See
+      :meth:`.DataModel.schema_digest` method for details.
+
+      .. doctest::
+
+         >>> bsn.node_digest()["kind"]
+         'container'
+
 .. class:: InternalNode
 
    This is an abstract superclass for schema nodes that can have

@@ -105,6 +105,15 @@ specification, see section `3`_ of [RFC7950]_.
           sec. `7.9.2`_). Therefore, they have to appear in schema
           paths and schema routes traversing them.
 
+   schema digest
+
+       JSON object containing a streamlined and concise representation
+       of the data model schema intended for use in restricted
+       environments without access to a full YANG processing stack
+       such as client-side applications running in a web browser. See
+       :meth:`.DataModel.schema_digest` method for the description of
+       schema digest contents.
+
    subschema
 
       A schema node that is an instance of (a subclass of)

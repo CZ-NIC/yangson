@@ -303,8 +303,8 @@ class SchemaNode:
     def _yang_class(self) -> str:
         return self.__class__.__name__[:-4].lower()
 
-    def _node_digest(self) -> dict[str, Any]:
-        """Return dictionary of receiver's properties suitable for clients."""
+    def node_digest(self) -> dict[str, Any]:
+        """Return dictionary of receiver's properties for schema digest."""
         res: dict[str, Any] = {"kind": self._yang_class()}
         if self.mandatory:
             res["mandatory"] = True
@@ -680,15 +680,15 @@ class InternalNode(SchemaNode):
                 raise AnnotationTypeError(jptr, mem, an.type.error_message)
         return res
 
-    def _node_digest(self) -> dict[str, Any]:
-        res = super()._node_digest()
+    def node_digest(self) -> dict[str, Any]:
+        res = super().node_digest()
         rc = res["children"] = {}
         for c in self.data_children():
-            cdig = rc[c.iname()] = c._node_digest()
+            cdig = rc[c.iname()] = c.node_digest()
             if self.config and not c.config:
                 cdig["config"] = False
         for c in [c for c in self.children if isinstance(c, SchemaTreeNode)]:
-            rc[c.iname()] = c._node_digest()
+            rc[c.iname()] = c.node_digest()
         return res
 
     def _validate(self, inst: InstanceNode,
@@ -1116,8 +1116,8 @@ class TerminalNode(SchemaNode):
         if action == "replace":
             self.type = DataType._resolve_type(stmt, sctx)
 
-    def _node_digest(self) -> dict[str, Any]:
-        res = super()._node_digest()
+    def node_digest(self) -> dict[str, Any]:
+        res = super().node_digest()
         res["type"] = self.type._type_digest(self.config)
         df = self.default
         if df is not None:
@@ -1212,8 +1212,8 @@ class ContainerNode(DataNode, InternalNode):
         """Override the superclass property."""
         return bool(self._mandatory_children[1])
 
-    def _node_digest(self) -> dict[str, Any]:
-        res = super()._node_digest()
+    def node_digest(self) -> dict[str, Any]:
+        res = super().node_digest()
         res["presence"] = self.presence
         return res
 
@@ -1429,8 +1429,8 @@ class ListNode(SequenceNode, InternalNode):
         self._key_members = []
         self.unique: list[list[LocationPath]] = []
 
-    def _node_digest(self) -> dict[str, Any]:
-        res = super()._node_digest()
+    def node_digest(self) -> dict[str, Any]:
+        res = super().node_digest()
         res["keys"] = self._key_members
         return res
 
