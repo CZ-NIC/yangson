@@ -57,7 +57,8 @@ class StructuredValue:
         """Return a shallow copy of the receiver."""
         return self.__class__(super().copy(), datetime.now())
 
-    def __setitem__(self, key: InstanceKey, value: Value) -> None:
+    def __setitem__(self, key: InstanceKey,
+                    value: Value | MetadataObject) -> None:
         super().__setitem__(key, value)
         self.timestamp = datetime.now()
 

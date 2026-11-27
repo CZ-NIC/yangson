@@ -291,6 +291,10 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
       the instance node for the cooked value is intended (if known,
       otherwise the second argument needn't be present).
 
+      This method is final. :meth:`.DataModel.from_raw` and recursive raw
+      decoding dispatch through the decoder directly. At runtime, a subclass
+      override can only affect calls that go through this method.
+
       This method raises :exc:`~.NonexistentSchemaNode` if *rval*
       contains a member that is not defined in the schema, and
       :exc:`~.YangTypeError` if a scalar value inside *rval*

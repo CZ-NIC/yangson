@@ -115,8 +115,10 @@ class DataModel:
         Returns:
             Root instance node.
         """
+        from .decoders.raw import decode_raw
+
         schema = self.get_subschema(subschema)
-        cooked = schema.from_raw(robj)
+        cooked = decode_raw(schema, robj)
         return RootNode(cooked, schema, self.schema_data, cooked.timestamp)
 
     def from_xml(self, root: ET.Element,

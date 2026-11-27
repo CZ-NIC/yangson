@@ -45,7 +45,7 @@ from collections import deque
 from collections.abc import MutableSet
 from datetime import datetime
 from itertools import product
-from typing import Any, ClassVar, Optional, cast
+from typing import Any, ClassVar, Optional, cast, final
 
 from .constraint import Must
 from .datatype import DataType, IdentityrefType, LinkType, UnionType
@@ -53,7 +53,6 @@ from .enumerations import Axis, ContentType, DefaultDeny, NodeStatus, Validation
 from .exceptions import (
     AnnotationTypeError,
     InvalidArgument,
-    MissingAnnotationTarget,
     MissingModuleNamespace,
     RawMemberError,
     RawTypeError,
@@ -84,10 +83,8 @@ from .typealiases import (
     JSONPointer,
     QualName,
     RawEntry,
-    RawList,
     RawMetadataObject,
     RawObject,
-    RawScalar,
     RawValue,
     ScalarValue,
     SchemaPath,
@@ -246,8 +243,13 @@ class SchemaNode:
         """Return a list of data paths to descendant state data roots."""
         return [r.data_path() for r in self._state_roots()]
 
+    @final
     def from_raw(self, rval: RawValue, jptr: JSONPointer = "") -> Value:
         """Return instance value transformed from a raw value using receiver.
+
+        Document loading and recursive decoding dispatch through the raw
+        decoder directly. At runtime, a subclass override can only affect
+        calls that go through this method.
 
         Args:
             rval: Raw value.
@@ -258,7 +260,8 @@ class SchemaNode:
                 schema.
             RawTypeError: If a scalar value inside `rval` is of incorrect type.
         """
-        raise NotImplementedError
+        from .decoders.raw import decode_value
+        return decode_value(self, rval, jptr)
 
     def from_xml(self, rval: ET.Element, jptr: JSONPointer = "",
                  isroot: bool = False) -> Value:
@@ -589,36 +592,6 @@ class InternalNode(SchemaNode):
                 res.append(child)
             elif not isinstance(child, SchemaTreeNode):
                 res.extend(child.data_children())
-        return res
-
-    def from_raw(self, rval: RawObject, jptr: JSONPointer = "") -> ObjectValue:
-        """Override the superclass method."""
-        if not isinstance(rval, dict):
-            raise RawTypeError(jptr, "object")
-        res = ObjectValue()
-        for qn in rval:
-            if qn.startswith("@"):
-                if qn != "@":
-                    tgt = qn[1:]
-                    if tgt not in rval:
-                        raise MissingAnnotationTarget(jptr, tgt)
-                    jptr += '/' + tgt
-                res[qn] = self._process_metadata(rval[qn], jptr)
-            else:
-                cn = self._iname2qname(qn)
-                ch = self.get_data_child(*cn)
-                if jptr == "" and ch is None:
-                    ch = self.get_child(*cn)
-                    if not isinstance(ch, SchemaTreeNode):
-                        ch = None
-                npath = jptr + "/" + qn
-                if ch is None:
-                    raise RawMemberError(npath)
-                if jptr == "" or self.ns != ch.ns:
-                    iname = '{1}:{0}'.format(*ch.qual_name)
-                else:
-                    iname = ch.name
-                res[iname] = ch.from_raw(rval[qn], npath)
         return res
 
     def from_xml(self, rval: ET.Element,
@@ -1097,14 +1070,6 @@ class TerminalNode(SchemaNode):
         return (self._units if self._units is not None
                 else self.type.units)
 
-    def from_raw(self, rval: RawScalar,
-                 jptr: JSONPointer = "") -> ScalarValue:
-        """Override the superclass method."""
-        res = self.type.from_raw(rval)
-        if res is None:
-            raise RawTypeError(jptr, self.type.yang_type() + " value")
-        return res
-
     def from_xml(self, rval: ET.Element, jptr: JSONPointer = "") -> Value:
         res = self.type.from_xml(rval)
         if res is None:
@@ -1327,27 +1292,6 @@ class SequenceNode(DataNode):
         """Extend the superclass method."""
         return super()._tree_line() + ("#" if self.user_ordered else "*")
 
-    def from_raw(self, rval: RawList,
-                 jptr: JSONPointer = "") -> ArrayValue:
-        """Override the superclass method."""
-        if not isinstance(rval, list):
-            raise RawTypeError(jptr, "array")
-        res = ArrayValue()
-        idx = 0
-        for i in range(len(rval)):
-            if isinstance(self, ListNode):
-                try:
-                    keys = [str(rval[i].get(k[0], '<missing>'))
-                            for k in self.keys]
-                except AttributeError:
-                    raise RawTypeError(f"{jptr}/{i}", "object")
-                element = "=" + ",".join(keys)
-            else:
-                element = "/" + str(idx)
-            res.append(self.entry_from_raw(rval[i], jptr + element))
-            idx = idx + 1
-        return res
-
     def from_xml(self, rval: ET.Element, jptr: JSONPointer = "",
                  tagname: str | None = None,
                  isroot: bool = False) -> ArrayValue:
@@ -1401,7 +1345,8 @@ class SequenceNode(DataNode):
                 in the schema.
             RawTypeError: If a scalar value inside `rval` is of incorrect type.
         """
-        return super().from_raw(rval, jptr)
+        from .decoders.raw import decode_entry
+        return decode_entry(self, rval, jptr)
 
     def entry_from_xml(self, rval: ET.Element,
                        jptr: JSONPointer = "") -> EntryValue:
@@ -1742,18 +1687,6 @@ class AnyContentNode(DataNode):
     def mandatory(self) -> bool:
         """Override the superclass property."""
         return self._mandatory
-
-    def from_raw(self, rval: RawValue, jptr: JSONPointer = "") -> Value:
-        """Override the superclass method."""
-        def convert(val):
-            if isinstance(val, list):
-                res = ArrayValue([convert(x) for x in val])
-            elif isinstance(val, dict):
-                res = ObjectValue({x: convert(val[x]) for x in val})
-            else:
-                res = val
-            return res
-        return convert(rval)
 
     def to_raw(self, value: Value) -> RawValue:
         """Convert the value again to plain Python stuff."""

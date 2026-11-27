@@ -37,7 +37,7 @@ import xml.etree.ElementTree as ET
 from collections import deque
 from collections.abc import Mapping
 from datetime import datetime
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, cast
 from urllib.parse import unquote
 
 from .enumerations import ContentType, ValidationScope
@@ -68,6 +68,7 @@ from .typealiases import (
     InstanceName,
     JSONPointer,
     QualName,
+    RawEntry,
     RawScalar,
     RawValue,
     SchemaRoute,
@@ -989,8 +990,11 @@ class ArrayEntry(InstanceNode):
             self.parinst, self.schema_node, datetime.now())
 
     def _cook_value(self, value: RawValue | Value, raw: bool) -> Value:
-        return super(SequenceNode, self.schema_node).from_raw(
-            value, self.json_pointer()) if raw else value
+        if not raw:
+            return cast(Value, value)
+        sn = self.schema_node
+        assert isinstance(sn, SequenceNode)
+        return sn.entry_from_raw(cast(RawEntry, value), self.json_pointer())
 
     def _zip(self) -> ArrayValue:
         """Zip the receiver into an array and return it."""
