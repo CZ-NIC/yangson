@@ -35,5 +35,5 @@
                                         :env (:YANG_MODPATH (concat ".:" (dape-cwd) "yang-modules/ietf"))
                                         :cwd dape-cwd
                                         :module "pytest"
-                                        :args ["tests"])
+                                        :args [dape-buffer-default])
                                        )))))
