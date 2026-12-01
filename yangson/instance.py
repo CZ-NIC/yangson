@@ -35,11 +35,11 @@ This module implements the following classes:
 import json
 import xml.etree.ElementTree as ET
 from collections import deque
-from collections.abc import Mapping
 from datetime import datetime
 from typing import TYPE_CHECKING, Optional, cast
 from urllib.parse import unquote
 
+from .encoders.filters import OutputFilter
 from .enumerations import ContentType, ValidationScope
 from .exceptions import (
     BadSchemaNodeType,
@@ -89,24 +89,6 @@ __all__ = [
     "ResourceIdParser",
     "RootNode",
 ]
-
-
-class OutputFilter:
-    def begin_member(self, parent: "InstanceNode", node: "InstanceNode",
-                     attributes: Mapping) -> bool:
-        return True
-
-    def end_member(self, parent: "InstanceNode", node: "InstanceNode",
-                   attributes: Mapping) -> bool:
-        return True
-
-    def begin_element(self, parent: "InstanceNode", node: "InstanceNode",
-                      attributes: Mapping) -> bool:
-        return True
-
-    def end_element(self, parent: "InstanceNode", node: "InstanceNode",
-                    attributes: Mapping) -> bool:
-        return True
 
 
 class InstanceNode:
@@ -501,50 +483,14 @@ class InstanceNode:
                 attr[m[1:]] = self.value[m]
         return attr
 
-    def raw_value(self, filter: OutputFilter | None = None) -> RawValue:
-        """Return receiver's value in a raw form (ready for JSON encoding)."""
-        filter = filter if filter else OutputFilter()
-        if isinstance(self.schema_node, AnyContentNode):
-            return self.schema_node.to_raw(self.value)
-        if isinstance(self.value, ObjectValue):
-            value = {}
-            attr = self._get_attributes()
-            for m in self.value:
-                if m[0] != '@':
-                    m_attr = attr.get(m, {})
-                    member = self[m]
-                    add1 = filter.begin_member(self, member, m_attr)
-                    if add1:
-                        member_value = member.raw_value(filter)
-                    add2 = filter.end_member(self, member, m_attr)
-                    if add1 and add2:
-                        value[m] = member_value
+    def raw_value(self, no_metadata: bool = False) -> RawValue:
+        """Return receiver's value in a raw form.
 
-                        if m_attr:
-                            if isinstance(value[m], dict):
-                                value[m]['@'] = attr[m]
-                            else:
-                                value['@'+m] = attr[m]
-
-            return value
-        if isinstance(self.value, ArrayValue):
-            value = []
-            for en in self:
-                if isinstance(en, dict) and '@' in en.value:
-                    e_attr = en['@']
-                else:
-                    e_attr = {}
-                add1 = filter.begin_element(self, en, e_attr)
-                if add1:
-                    member_value = en.raw_value(filter)
-                add2 = filter.end_element(self, en, e_attr)
-                if (add1 and add2 and member_value is not None
-                        and member_value != {}):
-                    if e_attr:
-                        member_value['@'] = e_attr
-                    value.append(member_value)
-            return value
-        return self.schema_node.type.to_raw(self.value)
+        Args:
+            no_metadata: If True, suppress output of metadata annotations
+        """
+        from .encoders.raw import encode_raw
+        return encode_raw(self, no_metadata)
 
     def to_xml(self, filter: OutputFilter | None = None,
                elem: ET.Element | None = None):
