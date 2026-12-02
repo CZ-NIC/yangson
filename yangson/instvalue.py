@@ -23,8 +23,10 @@ This module implements the following classes:
 * ArrayValue: Cooked array value of an instance node.
 * ObjectValue: Cooked object value of an instance node.
 """
+from abc import abstractmethod
+from collections.abc import Iterable
 from datetime import datetime
-from typing import Union
+from typing import SupportsIndex, Union, cast, overload
 
 from .typealiases import InstanceName, PrefName, ScalarValue
 
@@ -41,6 +43,12 @@ InstanceKey = InstanceName | int
 MetadataObject = dict[PrefName, ScalarValue]
 """Metadata object [RFC 7952]_."""
 
+MetadataList = list[MetadataObject | None]
+"""Per-entry metadata [RFC 7952]_."""
+
+ObjectMemberValue = Value | MetadataObject | MetadataList
+"""Cooked data or metadata stored in an object member."""
+
 
 class StructuredValue:
     """Abstract class for array and object values."""
@@ -53,16 +61,7 @@ class StructuredValue:
         """
         self.timestamp = ts if ts else datetime.now()
 
-    def copy(self) -> "StructuredValue":
-        """Return a shallow copy of the receiver."""
-        return self.__class__(super().copy(), datetime.now())
-
-    def __setitem__(self, key: InstanceKey,
-                    value: Value | MetadataObject) -> None:
-        super().__setitem__(key, value)
-        self.timestamp = datetime.now()
-
-    def __eq__(self, val: "StructuredValue") -> bool:
+    def __eq__(self, val: object) -> bool:
         """Return ``True`` if the receiver equal to `val`.
 
         Args:
@@ -70,9 +69,9 @@ class StructuredValue:
         """
         return self.__class__ == val.__class__ and hash(self) == hash(val)
 
+    @abstractmethod
     def __hash__(self) -> int:
         """Return hash value for the receiver."""
-        raise NotImplementedError()
 
 
 class ArrayValue(StructuredValue, list):
@@ -83,6 +82,24 @@ class ArrayValue(StructuredValue, list):
         StructuredValue.__init__(self, ts)
         list.__init__(self, [] if val is None else val)
 
+    def copy(self) -> "ArrayValue":
+        """Return a shallow copy with a fresh timestamp."""
+        return type(self)(super().copy(), datetime.now())
+
+    @overload
+    def __setitem__(self, key: SupportsIndex, value: EntryValue) -> None: ...
+
+    @overload
+    def __setitem__(self, key: slice, value: Iterable[EntryValue]) -> None: ...
+
+    def __setitem__(self, key: SupportsIndex | slice,
+                    value: EntryValue | Iterable[EntryValue]) -> None:
+        if isinstance(key, slice):
+            super().__setitem__(key, cast(Iterable[EntryValue], value))
+        else:
+            super().__setitem__(key, value)
+        self.timestamp = datetime.now()
+
     def __hash__(self) -> int:
         """Return hash value for the receiver."""
         return tuple([x.__hash__() for x in self]).__hash__()
@@ -91,10 +108,18 @@ class ArrayValue(StructuredValue, list):
 class ObjectValue(StructuredValue, dict):
     """This class represents cooked object values."""
 
-    def __init__(self, val: dict[InstanceName, Value] | None = None,
+    def __init__(self, val: dict[InstanceName, ObjectMemberValue] | None = None,
                  ts: datetime | None = None) -> None:
         StructuredValue.__init__(self, ts)
         dict.__init__(self, {} if val is None else val)
+
+    def copy(self) -> "ObjectValue":
+        """Return a shallow copy with a fresh timestamp."""
+        return type(self)(super().copy(), datetime.now())
+
+    def __setitem__(self, key: InstanceName, value: ObjectMemberValue) -> None:
+        super().__setitem__(key, value)
+        self.timestamp = datetime.now()
 
     def __hash__(self) -> int:
         """Return hash value for the receiver."""

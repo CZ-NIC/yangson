@@ -76,6 +76,8 @@ RawObject = MutableMapping[InstanceName, "RawValue"]
 RawMetadataObject = MutableMapping[PrefName, RawScalar]
 """Raw metadata object as returned by JSON parser."""
 
+RawMetadataList = list[RawMetadataObject | None]
+
 RawEntry = RawScalar | RawObject
 """Raw entry of a leaf-list or list."""
 
@@ -85,7 +87,8 @@ RawList = list[RawObject]
 RawLeafList = list[RawScalar]
 """List of raw scalars."""
 
-RawValue = RawScalar | RawObject | RawList | RawLeafList
+RawValue = (RawScalar | RawObject | RawList | RawLeafList |
+            RawMetadataObject | RawMetadataList)
 """Raw value of any type."""
 
 
