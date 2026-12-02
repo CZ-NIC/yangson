@@ -127,8 +127,21 @@ class UndefinedAnnotation(AnnotationException):
         return f"{{{self.path}}} Undefined annotation '{self.aname}'"
 
 
+class MalformedAnnotation(AnnotationException):
+    """The annotation value has incorrect structure."""
+
+    def __init__(self, path: JSONPointer,
+                 aname: InstanceName, msg: str) -> None:
+        super().__init__(path)
+        self.aname = aname
+        self.msg = msg
+
+    def __str__(self):
+        return f"{{{self.path}}} value of '{self.aname}' {self.msg}"
+
+
 class AnnotationTypeError(AnnotationException):
-    """Type of annotation is incorrect."""
+    """The type of annotation value is incorrect."""
 
     def __init__(self, path: JSONPointer,
                  aname: InstanceName, msg: str) -> None:
