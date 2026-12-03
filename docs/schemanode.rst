@@ -302,12 +302,17 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
 
       .. doctest::
 
-         >>> raw = {'baz': [None]}
-         >>> type(raw)
-         <class 'dict'>
-         >>> cooked = bsn.from_raw(raw, '/example-4-a:bag')
-         >>> cooked
-         {'baz': (None,)}
+         >>> raw = {"baz": [None], "@baz": {"ietf-origin:origin": "divine"}}
+         >>> cooked = bsn.from_raw(raw, "/example-4-a:bag") # doctest: +NORMALIZE_WHITESPACE
+         Traceback (most recent call last):
+         ...
+         yangson.exceptions.AnnotationTypeError: {/example-4-a:bag/@baz}
+           value of 'ietf-origin:origin':
+           'ietf-origin:divine' not derived from 'ietf-origin:origin'
+         >>> raw["@baz"]["ietf-origin:origin"] = "unknown"
+         >>> cooked = bsn.from_raw(raw, "/example-4-a:bag")
+         >>> cooked["baz"]
+         (None,)
          >>> type(cooked)
          <class 'yangson.instvalue.ObjectValue'>
 

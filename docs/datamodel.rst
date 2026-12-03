@@ -194,10 +194,11 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
          ('howdy', 'example-1')
          >>> dm.get_subschema("/") is dm.schema
          True
-         >>> dm.get_subschema("/example-1:greeting").qual_name
+         >>> dm.get_subschema("/example-1:greeting").qual_name # doctest: +NORMALIZE_WHITESPACE
          Traceback (most recent call last):
          ...
-         yangson.exceptions.BadSchemaNodeType: /example-1:greeting is not a rpc/action or notification
+         yangson.exceptions.BadSchemaNodeType:
+           /example-1:greeting is not a rpc/action or notification
 
    .. method:: get_data_node(path: DataPath) -> Optional[DataNode]
 

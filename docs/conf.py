@@ -31,10 +31,14 @@ sys.path.insert(0, os.path.abspath('..'))
 extensions = [
     'sphinx.ext.autodoc',
     'sphinx.ext.doctest',
+    'sphinx.ext.extlinks',
     'sphinx.ext.intersphinx',
     'sphinx.ext.coverage',
     'sphinxcontrib.shtest',
 ]
+
+# Shortcuts for external links
+extlinks = { "rfc-doc": ("https://www.rfc-editor.org/info/rfc%s", "RFC %s"), }
 
 # Add any paths that contain templates here, relative to this directory.
 templates_path = ['_templates']

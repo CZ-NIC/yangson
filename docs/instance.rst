@@ -620,12 +620,22 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
          >>> wd.value['example-2:bag']['foo'][0]['prime']
          False
 
-   .. automethod:: raw_value() -> RawValue
+   .. method:: raw_value(no_metadata: bool = False) -> RawValue
+
+      Return receiver's value in the raw form (see :term:`raw value`) that can
+      be dumped to JSON or YAML.
+
+      If the boolean argument *no_metadata* is set to ``True``, output of
+      metadata annotations is suppressed.
 
       .. doctest::
 
          >>> wd['example-2:bag']['baz'].raw_value()
          '0.0'
+         >>> foo[1].raw_value()["@"]
+         {'ietf-origin:origin': 'ietf-origin:system'}
+         >>> "@" in foo[1].raw_value(no_metadata=True)
+         False
 
 .. autoclass:: RootNode(value: Value, schema_node: SchemaNode, timestamp: datetime.datetime)
    :show-inheritance:
@@ -712,10 +722,11 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
 
          >>> foo8.previous().json_pointer()
          '/example-2:bag/foo/2'
-         >>> foo6.previous()
+         >>> foo6.previous() # doctest: +NORMALIZE_WHITESPACE
          Traceback (most recent call last):
          ...
-         yangson.exceptions.NonexistentInstance: {/example-2:bag/foo[number="6"]} previous of first
+         yangson.exceptions.NonexistentInstance:
+           {/example-2:bag/foo[number="6"]} previous of first
 
    .. method:: next() -> ArrayEntry
 

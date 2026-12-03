@@ -380,10 +380,11 @@ doesn't conform to the leaf's type, as in the following example:
 
 .. doctest::
 
-   >>> inw.update('INFINITY').validate()
+   >>> inw.update('INFINITY').validate() # doctest: +NORMALIZE_WHITESPACE
    Traceback (most recent call last):
    ...
-   yangson.exceptions.YangTypeError: {/example-2:bag/foo[number="3"]/in-words} invalid-type: must be number in words: INFINITY
+   yangson.exceptions.YangTypeError:
+     {/example-2:bag/foo[number="3"]/in-words} invalid-type: must be number in words: INFINITY
 
 This is again correct because the new value ``INFINITY`` doesn't match
 the regular expression pattern in the definition of the *in-words*
