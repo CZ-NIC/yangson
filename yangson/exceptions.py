@@ -75,7 +75,6 @@ This module defines the following exceptions:
 * :exc:`YangsonException`: Base class for all Yangson exceptions.
 * :exc:`YangTypeError`: A scalar value is of incorrect type.
 """
-from abc import ABC, abstractmethod
 from typing import TYPE_CHECKING
 
 from .typealiases import (
@@ -124,7 +123,7 @@ class UndefinedAnnotation(AnnotationException):
         self.aname = aname
 
     def __str__(self):
-        return f"{{{self.path}}} Undefined annotation '{self.aname}'"
+        return f"{{{self.path}}} undefined annotation '{self.aname}'"
 
 
 class MalformedAnnotation(AnnotationException):
@@ -150,7 +149,7 @@ class AnnotationTypeError(AnnotationException):
         self.msg = msg
 
     def __str__(self):
-        return f"{{{self.path}}} value of '{self.aname}' {self.msg}"
+        return f"{{{self.path}}} value of '{self.aname}': {self.msg}"
 
 
 class InvalidArgument(YangsonException):
@@ -166,11 +165,12 @@ class InvalidArgument(YangsonException):
 class InvalidKeyValue(YangsonException):
     """List key or leaf-list value is invalid."""
 
-    def __init__(self, value: ScalarValue) -> None:
+    def __init__(self, value: ScalarValue, path: SchemaPath) -> None:
         self.value = value
+        self.path = path
 
     def __str__(self):
-        return str(self.value)
+        return f"{self.value} not valid for {self.path}"
 
 
 class InstanceException(YangsonException):
@@ -195,8 +195,8 @@ class NonexistentInstance(InstanceException):
 
 
 class NonDataNode(InstanceException):
-    """Attempt to access an instance of non-data node
-    (rpc/action/notification)."""
+    """Attempt to access an instance of non-data node (rpc/action/notification)
+    """
 
 
 class ParserException(YangsonException):
@@ -355,7 +355,7 @@ class FeaturePrerequisiteError(YangsonException):
         self.ns = ns
 
     def __str__(self) -> str:
-        return f"{self.ns}:{self.name}"
+        return f"{self.ns}:{self.name} is not supported"
 
 
 class MultipleImplementedRevisions(YangsonException):
@@ -372,15 +372,11 @@ class CyclicImports(YangsonException):
     """YANG modules are imported in a cyclic fashion."""
 
 
-class SchemaNodeException(YangsonException, ABC):
+class SchemaNodeException(YangsonException):
     """Abstract exception class for schema node errors."""
 
     def __init__(self, path: SchemaPath) -> None:
         self.path = path
-
-    @abstractmethod
-    def __str__(self) -> str:
-        """Return error message info."""
 
 
 class NonexistentSchemaNode(SchemaNodeException):
@@ -398,7 +394,7 @@ class BadSchemaNodeType(SchemaNodeException):
         self.expected = expected
 
     def __str__(self) -> str:
-        return self.path + " is not a " + self.expected
+        return f"{self.path} is not a {self.expected}"
 
 
 class InvalidLeafrefPath(SchemaNodeException):
@@ -419,7 +415,7 @@ class RawDataError(YangsonException):
         self.path = path
 
     def __str__(self) -> JSONPointer:
-        return self.path
+        return f"{{{self.path}}}"
 
 
 class RawMemberError(RawDataError):
@@ -431,10 +427,10 @@ class RawTypeError(RawDataError):
 
     def __init__(self, path: JSONPointer, expected: str) -> None:
         super().__init__(path)
-        self.message = "expected " + expected
+        self.expected = expected
 
     def __str__(self):
-        return f"{{{self.path}}} {self.message}"
+        return super().__str__() + f" expected {self.expected}"
 
 
 class ValidationError(YangsonException):
@@ -472,7 +468,7 @@ class StatementNotFound(YangsonException):
 
     def __str__(self) -> str:
         """Print the statement's keyword."""
-        return f"`{self.keyword}' in `{self.parent}'"
+        return f"'{self.keyword}' in '{self.parent}'"
 
 
 class DefinitionNotFound(YangsonException):
