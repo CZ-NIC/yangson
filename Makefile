@@ -15,7 +15,7 @@ test:
 
 lint:
 	@echo "===== Linting ====="
-	@uv run ruff check .
+	@uv run ruff check --output-format=concise .
 
 completions:
 	uv run --group dev tools/python/generate_completions.py
