@@ -77,6 +77,8 @@ This module defines the following exceptions:
 """
 from typing import TYPE_CHECKING
 
+from yangson.instroute import InstanceRoute
+
 from .typealiases import (
     DataPath,
     InstanceName,
@@ -100,14 +102,15 @@ class YangsonException(Exception):
 class AnnotationException(YangsonException):
     """Abstract class for exceptions related to metadata annotations."""
 
-    def __init__(self, path: JSONPointer) -> None:
+    def __init__(self, path: InstanceRoute | JSONPointer) -> None:
         self.path = path
 
 
 class MissingAnnotationTarget(AnnotationException):
     """Instance node that is being annotated doesn't exist."""
 
-    def __init__(self, path: JSONPointer, iname: InstanceName) -> None:
+    def __init__(self, path: InstanceRoute | JSONPointer,
+                 iname: InstanceName) -> None:
         super().__init__(path)
         self.iname = iname
 
@@ -118,7 +121,8 @@ class MissingAnnotationTarget(AnnotationException):
 class UndefinedAnnotation(AnnotationException):
     """Undefined annotation is used."""
 
-    def __init__(self, path: JSONPointer, aname: InstanceName) -> None:
+    def __init__(self, path: InstanceRoute | JSONPointer,
+                 aname: InstanceName) -> None:
         super().__init__(path)
         self.aname = aname
 
@@ -129,7 +133,7 @@ class UndefinedAnnotation(AnnotationException):
 class MalformedAnnotation(AnnotationException):
     """The annotation value has incorrect structure."""
 
-    def __init__(self, path: JSONPointer,
+    def __init__(self, path: InstanceRoute | JSONPointer,
                  aname: InstanceName, msg: str) -> None:
         super().__init__(path)
         self.aname = aname
@@ -142,7 +146,7 @@ class MalformedAnnotation(AnnotationException):
 class AnnotationTypeError(AnnotationException):
     """The type of annotation value is incorrect."""
 
-    def __init__(self, path: JSONPointer,
+    def __init__(self, path: InstanceRoute | JSONPointer,
                  aname: InstanceName, msg: str) -> None:
         super().__init__(path)
         self.aname = aname

@@ -17,9 +17,9 @@
 
 """Encoders of instance data to the raw form that can be dumped to JSON/YAML.
 """
-
 from yangson.exceptions import AnnotationTypeError, UndefinedAnnotation, YangTypeError
 from yangson.instance import InstanceNode
+from yangson.instroute import InstanceRoute
 from yangson.instvalue import (
     ArrayValue,
     MetadataList,
@@ -35,7 +35,6 @@ from yangson.schemanode import (
     TerminalNode,
 )
 from yangson.typealiases import (
-    JSONPointer,
     PrefName,
     QualName,
     RawLeafList,
@@ -77,36 +76,36 @@ def _encode_object(node: InstanceNode, no_metadata: bool) -> RawObject:
             if no_metadata:
                 continue
             res[m] = _encode_metadata(
-                mval, node.json_pointer(),
+                mval, node.instance_route(),
                 node.schema_node.schema_root().annotations)
         else:
             res[m] = encode_raw(node[m])
     return res
 
 def _encode_metadata(mol: MetadataObject | MetadataList,
-                     jptr: JSONPointer, annots: dict[QualName, Annotation]
+                     path: InstanceRoute, annots: dict[QualName, Annotation]
                      ) -> RawMetadataObject | RawMetadataList:
     if isinstance(mol, dict):
-        return _encode_metadata_object(mol, jptr, annots)
+        return _encode_metadata_object(mol, path, annots)
     else:
         return [None if m is None else
-                _encode_metadata_object(m, jptr, annots) for m in mol]
+                _encode_metadata_object(m, path, annots) for m in mol]
 
 def _encode_metadata_object(
-        mo: MetadataObject, jptr: JSONPointer,
+        mo: MetadataObject, path: InstanceRoute,
         annots: dict[QualName, Annotation]) -> RawMetadataObject:
     res = {}
     for mem, mval in mo.items():
         aqn = _qual_name(mem)
         if aqn is None:
-            raise UndefinedAnnotation(jptr, mem)
+            raise UndefinedAnnotation(path, mem)
         try:
             an = annots[aqn]
         except KeyError:
-            raise UndefinedAnnotation(jptr, mem)
+            raise UndefinedAnnotation(path, mem)
         if (rval := an.type.to_raw(mval)) is None:
             an.type._set_error_info()
-            raise AnnotationTypeError(jptr, mem, an.type.error_message)
+            raise AnnotationTypeError(path, mem, an.type.error_message)
         res[mem] = rval
     return res
 
