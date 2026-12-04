@@ -13,8 +13,10 @@ def add_completions(parser: argparse.ArgumentParser) -> None:
     for action in parser._actions:
         if action.dest == "model":
             action.complete = shtab.glob("*.json", "*.pickle")
-        elif action.dest in {"dumpfile", "instance"}:
+        elif action.dest == "dumpfile":
             action.complete = shtab.FILE
+        elif action.dest == "instance":
+            action.complete = shtab.glob("*.json")
         elif isinstance(action, argparse._SubParsersAction):
             for subparser in action.choices.values():
                 add_completions(subparser)
