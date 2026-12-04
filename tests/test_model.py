@@ -9,15 +9,19 @@ import pytest
 from yangson import DataModel
 from yangson.enumerations import ContentType
 from yangson.exceptions import (
+    AnnotationTypeError,
     InstanceValueError,
     InvalidArgument,
     InvalidFeatureExpression,
     InvalidXPath,
+    MalformedAnnotation,
+    MissingAnnotationTarget,
     NonexistentInstance,
     NonexistentSchemaNode,
     NotSupported,
     RawTypeError,
     SchemaError,
+    UndefinedAnnotation,
     UnknownPrefix,
     XPathTypeError,
 )
@@ -274,8 +278,8 @@ def test_yang_library():
         ctype=ContentType.nonconfig) is None
 
 def test_schema_data(data_model):
-    assert len(data_model.schema_data.implement) == 2
-    assert data_model.module_set_id() == "8a3df03267a2477cbaa915c80c5af9f882f0a7ec"
+    assert len(data_model.schema_data.implement) == 3
+    assert data_model.module_set_id() == "9ad7b772bb2911490cb544990c108018c3dec9ce"
     tid = data_model.schema_data.last_revision("test")
     stid = data_model.schema_data.last_revision("subtest")
     tbid = data_model.schema_data.last_revision("testb")
@@ -787,6 +791,40 @@ def test_obsolete(data):
     # instance becomes valid after we add leafY
     inst_obs = inst["test:contA"].put_member("testb:leafY", True).top()
     assert inst_obs.validate(ctype=ContentType.all) is None
+
+def test_metadata(data_model, data):
+    rcontA = data["test:contA"]
+    rcontA["@"] = { "ietf-origin:virgin": "ietf-origin:system" }
+    with pytest.raises(UndefinedAnnotation):
+        minst = data_model.from_raw(data)
+    # Base identity isn't derived from itself
+    rcontA["@"] = { "ietf-origin:origin": "ietf-origin:origin" }
+    with pytest.raises(AnnotationTypeError):
+        minst = data_model.from_raw(data)
+    rcontA["@"] = { "ietf-origin:origin": "ietf-origin:system" }
+    # Member 'foo' doesn't exist
+    rcontA["@foo"] = {
+        "ietf-origin:origin": "ietf-origin:unknown" }
+    with pytest.raises(MissingAnnotationTarget):
+        minst = data_model.from_raw(data)
+    del rcontA["@foo"]
+    rcontA["@leafB"] = {
+        "ietf-origin:origin": "ietf-origin:unknown" }
+    # More entries than in the target leaf-list
+    data["@test:llistB"] = [
+        None, None, { "ietf-origin:virgin": "ietf-origin:learned" } ]
+    with pytest.raises(MalformedAnnotation):
+        minst = data_model.from_raw(data)
+    data["@test:llistB"] = [
+        { "ietf-origin:origin": "ietf-origin:learned" } ]
+    minst = data_model.from_raw(data)
+    contA = minst["test:contA"]
+    assert contA.value["@"]["ietf-origin:origin"] == ("system", "ietf-origin")
+    assert contA.value["@leafB"]["ietf-origin:origin"] == (
+        "unknown", "ietf-origin")
+    assert len(minst.value["@test:llistB"]) == 1
+    assert minst.value["@test:llistB"][0]["ietf-origin:origin"] == (
+        "learned", "ietf-origin")
 
 def strip_pretty(s: str):
     '''
