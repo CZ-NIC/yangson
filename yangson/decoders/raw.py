@@ -113,9 +113,7 @@ def _decode_sequence(sn: SequenceNode, rval: RawValue,
             for i, entry in enumerate(rval):
                 if not isinstance(entry, dict):
                     raise RawTypeError(f"{jptr}/{i}", "object")
-                keys = [str(entry.get(k[0], '<missing>')) for k in sn.keys]
-                res.append(_decode_object(
-                    sn, entry, f"{jptr}=" + ",".join(keys)))
+                res.append(_decode_object(sn, entry, f"{jptr}/{i}"))
             return res
         case LeafListNode():
             return ArrayValue([_decode_scalar(sn, entry, f"{jptr}/{i}")
