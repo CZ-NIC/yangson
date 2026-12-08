@@ -87,7 +87,7 @@ def decode_value(schema_node: SchemaNode, raw_value: RawValue,
         case InternalNode():
             return _decode_object(schema_node, raw_value, jptr)
         case TerminalNode():
-            return _decode_scalar(schema_node, raw_value, jptr)
+            return _decode_terminal(schema_node, raw_value, jptr)
         case AnyContentNode():
             return _decode_opaque(raw_value)
         case _:
@@ -99,7 +99,7 @@ def decode_entry(schema_node: SequenceNode, raw_entry: RawEntry,
         case ListNode():
             return _decode_object(schema_node, raw_entry, jptr)
         case LeafListNode():
-            return _decode_scalar(schema_node, raw_entry, jptr)
+            return _decode_terminal(schema_node, raw_entry, jptr)
         case _:
             raise NotImplementedError
 
@@ -116,7 +116,7 @@ def _decode_sequence(sn: SequenceNode, rval: RawValue,
                 res.append(_decode_object(sn, entry, f"{jptr}/{i}"))
             return res
         case LeafListNode():
-            return ArrayValue([_decode_scalar(sn, entry, f"{jptr}/{i}")
+            return ArrayValue([_decode_terminal(sn, entry, f"{jptr}/{i}")
                                for i, entry in enumerate(rval)])
         case _:
             raise NotImplementedError(
@@ -204,7 +204,7 @@ def _decode_metadata_object(sn: InternalNode, rmo: RawValue,
         res[mem] = value
     return res
 
-def _decode_scalar(sn: TerminalNode, rval: object,
+def _decode_terminal(sn: TerminalNode, rval: object,
                    jptr: JSONPointer) -> ScalarValue:
     if not _is_raw_scalar(rval):
         raise RawTypeError(jptr, sn.type.yang_type() + " value")

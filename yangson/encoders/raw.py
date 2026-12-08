@@ -66,7 +66,7 @@ def encode_raw(
         case ArrayValue():
             return _encode_sequence(node, no_metadata)
         case _:
-            return _encode_scalar(node)
+            return _encode_terminal(node)
 
 def _encode_object(node: InstanceNode, no_metadata: bool) -> RawObject:
     assert isinstance(node.value, ObjectValue)
@@ -115,7 +115,7 @@ def _encode_sequence(node: InstanceNode,
         case ListNode():
             return [_encode_object(en, no_metadata) for en in node]
         case LeafListNode():
-            return [_encode_scalar(en) for en in node]
+            return [_encode_terminal(en) for en in node]
         case _:
             raise NotImplementedError
 
@@ -130,7 +130,7 @@ def _encode_opaque(value: Value) -> RawValue:
                 return val
     return convert(value)
 
-def _encode_scalar(node: InstanceNode) -> RawScalar:
+def _encode_terminal(node: InstanceNode) -> RawScalar:
     schema = node.schema_node
     assert isinstance(schema, TerminalNode)
     if (res := schema.type.to_raw(node.value)) is None:
