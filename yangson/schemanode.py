@@ -381,7 +381,7 @@ class SchemaNode:
                         match self.parent:
                             case None:
                                 return None
-                            case SchemaTreeNode():
+                            case ApexNode():
                                 return self.parent
                             case _:
                                 return self.data_parent()
@@ -561,7 +561,7 @@ class InternalNode(SchemaNode):
                         return None
             else:
                 match child:
-                    case DataNode() | SchemaTreeNode():
+                    case DataNode() | ApexNode():
                         continue
                     case _:
                         todo.append(child)
@@ -590,7 +590,7 @@ class InternalNode(SchemaNode):
         for child in self.children:
             if isinstance(child, DataNode):
                 res.append(child)
-            elif not isinstance(child, SchemaTreeNode):
+            elif not isinstance(child, ApexNode):
                 res.extend(child.data_children())
         return res
 
@@ -623,7 +623,7 @@ class InternalNode(SchemaNode):
         ch = self.get_data_child(name, ns)
         if jptr == "" and ch is None:
             ch = self.get_child(name, ns)
-            if not isinstance(ch, SchemaTreeNode):
+            if not isinstance(ch, ApexNode):
                 ch = None
         npath = jptr + "/" + qn
         if ch is None:
@@ -660,7 +660,7 @@ class InternalNode(SchemaNode):
             cdig = rc[c.iname()] = c.node_digest()
             if self.config and not c.config:
                 cdig["config"] = False
-        for c in [c for c in self.children if isinstance(c, SchemaTreeNode)]:
+        for c in [c for c in self.children if isinstance(c, ApexNode)]:
             rc[c.iname()] = c.node_digest()
         return res
 
@@ -884,7 +884,7 @@ class InternalNode(SchemaNode):
         """Return the receiver's subtree as ASCII art."""
         def suffix(sn):
             return f" {{{sn.val_count}}}\n" if val_count and isinstance(
-                sn, (SchemaTreeNode, DataNode)) else "\n"
+                sn, (ApexNode, DataNode)) else "\n"
         if not self.children:
             return ""
         cs = []
@@ -930,10 +930,14 @@ class GroupNode(InternalNode):
         return res
 
 
-class SchemaTreeNode(GroupNode):
+class ApexNode(GroupNode):
+    """Base class for schema nodes that can root an instance tree."""
+
+
+class SchemaTreeNode(ApexNode):
     """Root node of a schema tree."""
 
-    def __init__(self, schemadata: SchemaData | None = None) -> None:
+    def __init__(self, schemadata: SchemaData) -> None:
         """Initialize the class instance."""
         super().__init__()
         self.annotations: dict[QualName, Annotation] = {}
@@ -1715,7 +1719,7 @@ class AnyxmlNode(AnyContentNode):
     """Anyxml node."""
 
 
-class RpcActionNode(SchemaTreeNode):
+class RpcActionNode(ApexNode):
     """RPC or action node."""
 
     def __init__(self) -> None:
@@ -1724,11 +1728,7 @@ class RpcActionNode(SchemaTreeNode):
         self.default_deny: DefaultDeny = DefaultDeny.none
         self._ctype = ContentType.rpc_action
 
-    def iname(self) -> InstanceName:
-        """Override the superclass method."""
-        return super(GroupNode, self).iname()
-
-    def data_parent(self) -> None:
+    def data_parent(self) -> InternalNode | None:
         """Override the superclass method."""
         return self.parent
 
@@ -1801,7 +1801,7 @@ class OutputNode(InternalNode, DataNode):
         return [self]
 
 
-class NotificationNode(SchemaTreeNode):
+class NotificationNode(ApexNode):
     """Notification node."""
 
     def __init__(self) -> None:

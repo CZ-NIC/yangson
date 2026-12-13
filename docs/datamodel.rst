@@ -175,18 +175,19 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
          >>> root.parent is None
          True
 
-   .. method:: get_subschema(subschema: SchemaPath) -> SchemaTreeNode
+   .. method:: get_subschema(subschema: SchemaPath) -> ApexNode
 
       Return the :term:`subschema` addressed by a :term:`schema path`
       in the *subschema* argument.
 
       The following exceptions may be raised:
 
-      * :exc:`~.InvalidSchemaPath` – the *subschema* argument is not a valid schema path
+      * :exc:`~.InvalidSchemaPath` – the *subschema* argument is not a valid
+        schema path
       * :exc:`~.NonexistentSchemaNode` – the path in *subschema* does
         not lead to a schema node
       * :exc:`~.BadSchemaNodeType` – the schema node addressed by
-        *subschema* is not an instance of :class:`~.SchemaTreeNode`.
+        *subschema* is not an instance of :class:`~.ApexNode`.
 
       .. doctest::
 
@@ -213,7 +214,7 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
          >>> leaf.parent is root
          True
 
-   .. method:: subschemas() -> list[SchemaTreeNode]
+   .. method:: subschemas() -> list[RpcActionNode | NotificationNode]
 
       Return the list of :term:`subschema` nodes corresponding to all
       actions, RPC operations and notifications defined by the data

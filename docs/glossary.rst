@@ -116,10 +116,12 @@ specification, see section `3`_ of [RFC7950]_.
 
    subschema
 
-      A schema node that is an instance of (a subclass of)
-      :class:`~.SchemaTreeNode`, i.e. the root of either the main schema
-      or one of subordinate schemas corresponding to an action, RPC
-      operation or notification.
+      A schema node that can root a self-contained instance tree, i.e. the main
+      schema or one of subordinate schemas corresponding to an action, RPC
+      operation or notification. In terms of Python classes it can be an
+      instance of :class:`~.SchemaTreeNode`, :class:`~.RpcActionNode` or
+      :class:`~.NotificationNode`. The :class:`~.ApexNode` is the common
+      superclass of these three classes.
 
    data path
 

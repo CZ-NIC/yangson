@@ -37,11 +37,11 @@ from yangson.instvalue import (
 )
 from yangson.schemanode import (
     AnyContentNode,
+    ApexNode,
     InternalNode,
     LeafListNode,
     ListNode,
     SchemaNode,
-    SchemaTreeNode,
     SequenceNode,
     TerminalNode,
 )
@@ -56,7 +56,7 @@ from yangson.typealiases import (
 )
 
 
-def decode_raw(schema_node: SchemaTreeNode,
+def decode_raw(schema_node: ApexNode,
                raw_object: RawObject) -> ObjectValue:
     """Decode an instance value from a raw data tree.
 
@@ -70,13 +70,13 @@ def decode_raw(schema_node: SchemaTreeNode,
     return decode_value(schema_node, raw_object, "")
 
 @overload
-def decode_value(schema_node: SchemaTreeNode, raw_value: RawObject,
+def decode_value(schema_node: ApexNode, raw_value: RawObject,
                  jptr: JSONPointer) -> ObjectValue:
     ...
 
 @overload
 def decode_value(schema_node: SchemaNode, raw_value: RawValue,
-                 jptr: JSONPointer) -> ObjectValue:
+                 jptr: JSONPointer) -> Value:
     ...
 
 def decode_value(schema_node: SchemaNode, raw_value: RawValue,
@@ -136,7 +136,7 @@ def _decode_object(sn: InternalNode, rval: RawValue,
             ch = sn.get_data_child(*cn)
             if jptr == "" and ch is None:
                 ch = sn.get_child(*cn)
-                if not isinstance(ch, SchemaTreeNode):
+                if not isinstance(ch, ApexNode):
                     ch = None
             npath = jptr + "/" + qn
             if ch is None:

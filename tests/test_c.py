@@ -5,7 +5,7 @@ from yangson import DataModel
 """
 Test description
 
-RpcActionNode is derived fromSchemaTreeNode, but it is not a root node,
+RpcActionNode is derived from SchemaTreeNode, but it is not a root node,
 so the data_path should be empty and the iname should not be erased.
 """
 

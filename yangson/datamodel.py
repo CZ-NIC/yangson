@@ -34,7 +34,16 @@ from .exceptions import (
 from .instance import InstanceIdParser, ResourceIdParser, RootNode
 from .instroute import InstanceRoute
 from .schemadata import SchemaContext, SchemaData
-from .schemanode import DataNode, InternalNode, RawObject, SchemaNode, SchemaTreeNode
+from .schemanode import (
+    ApexNode,
+    DataNode,
+    InternalNode,
+    NotificationNode,
+    RawObject,
+    RpcActionNode,
+    SchemaNode,
+    SchemaTreeNode,
+)
 from .typealiases import DataPath, RawValue, SchemaPath
 
 
@@ -153,26 +162,25 @@ class DataModel:
             self.schema_data.path2route(path))
 
     def get_subschema(
-            self, subschema: SchemaPath = "/") -> SchemaTreeNode:
+            self, subschema: SchemaPath = "/") -> ApexNode:
         """Return root of a subschema.
 
         Args:
             subschema: Schema path of a subschema
 
         Returns:
-            Schema tree node corresponding to the subschema or main schema
+            Schema node which is the root of a subschema or main schema
 
         Raises:
             InvalidSchemaPath: subschema argument isn't a valid schema path
             NonexistentSchemaNode: node pointed to by subschema doesn't exist
-            BadSchemaNodeType: node pointed to by subschema isn't
-                a SchemaTreeNode
+            BadSchemaNodeType: node pointed to by subschema isn't an ApexNode
         """
         subsn = self.get_schema_node(subschema)
         match subsn:
             case None:
                 raise NonexistentSchemaNode(subschema)
-            case SchemaTreeNode():
+            case ApexNode():
                 return subsn
             case _:
                 raise BadSchemaNodeType(subsn.schema_path(),
@@ -202,7 +210,7 @@ class DataModel:
                     node = child
         return child
 
-    def subschemas(self) -> list[SchemaTreeNode]:
+    def subschemas(self) -> list[RpcActionNode | NotificationNode]:
         """Return list of all subschemas (actions/RPCs/notifications)."""
         res = []
         todo: list[InternalNode] = [self.schema]
@@ -210,7 +218,7 @@ class DataModel:
             node = todo.pop()
             for child in node.children:
                 match child:
-                    case SchemaTreeNode():
+                    case RpcActionNode() | NotificationNode():
                         res.append(child)
                     case InternalNode():
                         todo.append(child)

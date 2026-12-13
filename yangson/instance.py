@@ -705,7 +705,7 @@ class InstanceNode:
 class RootNode(InstanceNode):
     """This class represents the root of the instance tree."""
 
-    def __init__(self, value: Value, schema_node: "SchemaTreeNode",
+    def __init__(self, value: Value, schema_node: "InternalNode",
                  schema_data: "SchemaData", timestamp: datetime) -> None:
         super().__init__("/", value, None, schema_node, timestamp)
         self.schema_data = schema_data

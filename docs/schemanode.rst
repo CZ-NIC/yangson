@@ -24,7 +24,8 @@ The *schemanode* module implements the following classes:
 * :class:`SchemaNode`: Abstract class for schema nodes.
 * :class:`InternalNode`: Abstract class for schema nodes that have children.
 * :class:`GroupNode`: Anonymous group of schema nodes.
-* :class:`SchemaTreeNode`: Root node of a schema tree.
+* :class:`ApexNode`: Abstract class for roots of a (sub)schema tree.
+* :class:`SchemaTreeNode`: Root node of the complete schema tree.
 * :class:`DataNode`: Abstract class for data nodes.
 * :class:`TerminalNode`: Abstract class for schema nodes that have no children.
 * :class:`ContainerNode`: YANG **container** node.
@@ -383,7 +384,7 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
       Unlike :meth:`get_child`, this method finds the data node
       identified by *name* and *ns* also if it is separated from the
       receiver only by non-data nodes (i.e. **choice** and **case**
-      nodes), as it is the case in the following example:
+      nodes), as is the case in the following example:
 
       .. doctest::
 
@@ -408,13 +409,11 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
 
    .. method:: data_children() -> List[DataNode]
 
-      Return the list of receiver's data children, i.e. descendant
-      data nodes that are either direct children of the receiver, or
-      that have no ancestor data nodes that are also descendants of
-      the receiver. Child nodes that are instances of
-      :class:`SchemaTreeNode` (i.e. rpc, action, input, output or
-      notification node) are not included. See also
-      :meth:`get_data_child`.
+      Return the list of receiver's data children, i.e. descendant data nodes
+      that are either direct children of the receiver, or that have no ancestor
+      data nodes that are also descendants of the receiver. Child nodes that
+      are instances of :class:`ApexNode` (i.e. rpc, action or notification
+      node) are not included. See also :meth:`get_data_child`.
 
       .. doctest::
 
@@ -428,11 +427,16 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
    or **uses** statement if this statement is conditional, i.e. has a
    **when** substatement.
 
+.. class:: ApexNode
+
+   This is an abstract class of schema nodes that can root a self-contained
+   schema tree, i.e. the main schema tree or subschemas corresponding to
+   actions, RPCs and notifications.
+
 .. class:: SchemaTreeNode
 
-   This class is a subclass of :class:`GroupNode`. Each instance
-   represents the root node of a schema tree (main tree, RPC operation or
-   action, input or output node, or notification).
+   This class is a subclass of :class:`ApexNode`. Its instance
+   represents the root node of the main schema tree.
 
    .. rubric:: Instance Attributes
 
@@ -736,24 +740,24 @@ __ http://www.sphinx-doc.org/en/stable/ext/doctest.html
 
 .. class:: RpcActionNode
 
-   This class is a subclass of :class:`GroupNode`. Its instances
+   This class is a subclass of :class:`ApexNode`. Its instances
    represent YANG **rpc** and **action** nodes.
 
 .. class:: InputNode
 
-   This class is a subclass of :class:`GroupNode`. Its instances
-   represent YANG **input** nodes containing input parameters of an
+   This class is a subclass of :class:`InternalNode` and :class:`DataNode`. Its
+   instances represent YANG **input** nodes containing input parameters of an
    **rpc** or **action**.
 
 .. class:: OutputNode
 
-   This class is a subclass of :class:`GroupNode`. Its instances
-   represent YANG **output** nodes containing output parameters of an
+   This class is a subclass of :class:`InternalNode` and :class:`DataNode`. Its
+   instances represent YANG **output** nodes containing output parameters of an
    **rpc** or **action**.
 
 .. class:: NotificationNode
 
-   This class is a subclass of :class:`GroupNode`. Its instances
+   This class is a subclass of :class:`ApexNode`. Its instances
    represent YANG **notification** nodes.
 
 .. _7.5.3: https://rfc-editor.org/rfc/rfc7950.html#section-7.5.3
