@@ -29,7 +29,7 @@ from .enumerations import Axis, MultiplicativeOp
 from .exceptions import EndOfInput, InvalidXPath, NotSupported, UnexpectedInput
 from .parser import Parser
 from .schemadata import SchemaContext
-from .typealiases import QualName
+from .typealiases import QualName, XPath
 from .xpathast import (
     AdditiveExpr,
     AndExpr,
@@ -82,7 +82,7 @@ from .xpathast import (
 class XPathParser(Parser):
     """Parser for XPath expressions."""
 
-    def __init__(self, text: str, sctx: SchemaContext) -> None:
+    def __init__(self, text: XPath, sctx: SchemaContext) -> None:
         """Initialize the parser instance.
 
         Args:

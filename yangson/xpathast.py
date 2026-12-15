@@ -36,7 +36,7 @@ from .instance import EntryIndex, EntryKeys, EntryValue, InstanceNode, MemberNam
 from .instroute import InstanceRoute
 from .nodeset import NodeExpr, NodeSet, XPathValue
 from .schemadata import SchemaContext
-from .typealiases import QualName
+from .typealiases import QualName, XPath
 
 
 class XPathContext:
@@ -58,7 +58,7 @@ class Expr:
     indent = 2
     _precedence = 8
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         """Return a string representation of the receiver."""
         raise NotImplementedError
 
@@ -157,7 +157,7 @@ class UnaryExpr(Expr):
     def __init__(self, expr: Expr | None) -> None:
         self.expr = expr
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         """Return string representation of a unary function.
 
         Non-function subclasses should override this method.
@@ -175,7 +175,7 @@ class BinaryExpr(Expr):
         self.left = left
         self.right = right
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         """Return string representation of a binary function.
 
         Non-function subclasses should override this method.
@@ -209,7 +209,7 @@ class OrExpr(BinaryExpr):
 
     _precedence = 0
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return self._as_str("or")
 
     def _eval(self, xctx: XPathContext) -> bool:
@@ -220,7 +220,7 @@ class AndExpr(BinaryExpr):
 
     _precedence = 1
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return self._as_str("and")
 
     def _eval(self, xctx: XPathContext) -> bool:
@@ -235,7 +235,7 @@ class EqualityExpr(BinaryExpr):
         super().__init__(left, right)
         self.negate = negate
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return self._as_str("!=" if self.negate else "=")
 
     def as_instance_route(self) -> InstanceRoute:
@@ -259,7 +259,7 @@ class RelationalExpr(BinaryExpr):
         self.less = less
         self.equal = equal
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         lg = "<" if self.less else ">"
         return self._as_str(lg + "=" if self.equal else lg)
 
@@ -284,7 +284,7 @@ class AdditiveExpr(BinaryExpr):
         super().__init__(left, right)
         self.plus = plus
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return self._as_str("+" if self.plus else "-")
 
     def _properties_str(self) -> str:
@@ -304,7 +304,7 @@ class MultiplicativeExpr(BinaryExpr):
         super().__init__(left, right)
         self.operator = operator
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return self._as_str(str(self.operator))
 
     def _properties_str(self) -> str:
@@ -339,7 +339,7 @@ class UnaryMinusExpr(UnaryExpr):
         super().__init__(expr)
         self.negate = negate
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return f"{'-' if self.negate else ''}{self.expr}"
 
     def _properties_str(self) -> str:
@@ -354,7 +354,7 @@ class UnionExpr(BinaryExpr):
 
     _precedence = 7
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return self._as_str("|")
 
     def _eval(self, xctx: XPathContext) -> NodeSet:
@@ -367,7 +367,7 @@ class Literal(Expr):
     def __init__(self, value: str) -> None:
         self.value = value
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return quoteattr(self.value)
 
     def _properties_str(self) -> str:
@@ -382,7 +382,7 @@ class Number(Expr):
     def __init__(self, value: float) -> None:
         self.value = value
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return str(self.value)
 
     def _properties_str(self) -> str:
@@ -394,7 +394,7 @@ class Number(Expr):
 
 class PathExpr(BinaryExpr):
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return self._as_str("/", spaces=False)
 
     def _eval(self, xctx: XPathContext) -> XPathValue:
@@ -413,7 +413,7 @@ class FilterExpr(Expr):
         self.primary = primary
         self.predicates = predicates
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return (str(self.primary) +
                 "".join([f"[{p}]" for p in self.predicates]))
 
@@ -432,7 +432,7 @@ class LocationPath(BinaryExpr):
         ns = lres.bind(self.right._node_trans())
         return self.right._apply_predicates(ns, xctx)
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         sep = "" if isinstance(self.left, Root) else "/"
         return f"{self.left}{sep}{self.right}"
 
@@ -448,7 +448,7 @@ class Root(Expr):
     def _eval(self, xctx: XPathContext) -> NodeSet:
         return NodeSet([xctx.cnode.top()])
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return "/"
 
     def as_instance_route(self) -> InstanceRoute:
@@ -463,7 +463,7 @@ class Step(Expr):
         self.qname = qname
         self.predicates = predicates
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         if self.axis == Axis.descendant_or_self and self.qname is None:
             return ""
         if self.axis == Axis.self and self.qname is None:
@@ -559,7 +559,7 @@ class FuncConcat(Expr):
     def __init__(self, parts: list[Expr]) -> None:
         self.parts = parts
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return f"concat({', '.join([str(p) for p in self.parts])})"
 
     def _children_ast(self, indent: int) -> str:
@@ -590,7 +590,7 @@ class FuncCurrent(Expr):
     def _eval(self, xctx: XPathContext) -> NodeSet:
         return NodeSet([xctx.origin])
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return "current()"
 
 
@@ -650,7 +650,7 @@ class FuncEnumValue(UnaryExpr):
 
 class FuncFalse(Expr):
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return "false()"
 
     def _eval(self, xctx: XPathContext) -> bool:
@@ -665,7 +665,7 @@ class FuncFloor(UnaryExpr):
 
 class FuncLast(Expr):
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return "last()"
 
     def _eval(self, xctx: XPathContext) -> int:
@@ -678,7 +678,7 @@ class FuncName(UnaryExpr):
         super().__init__(expr)
         self.local = local
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         fn = "local-name" if self.local else "name"
         return f"{fn}({self.expr if self.expr else ''})"
 
@@ -730,7 +730,7 @@ class FuncNumber(UnaryExpr):
 
 class FuncPosition(Expr):
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return "position()"
 
     def _eval(self, xctx: XPathContext) -> int:
@@ -788,7 +788,7 @@ class FuncSubstring(BinaryExpr):
         super().__init__(string, start)
         self.length = length
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         res = f"{self._xfunc_name()}({self.left}, {self.right}"
         if self.length:
             res += f", {self.length}"
@@ -848,7 +848,7 @@ class FuncTranslate(BinaryExpr):
         super().__init__(s1, s2)
         self.nchars = s3
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return (
             f"{self._xfunc_name()}({self.left}, {self.right}, {self.nchars})")
 
@@ -864,7 +864,7 @@ class FuncTranslate(BinaryExpr):
 
 class FuncTrue(Expr):
 
-    def __str__(self) -> str:
+    def __str__(self) -> XPath:
         return "true()"
 
     def _eval(self, xctx: XPathContext) -> bool:

@@ -41,6 +41,9 @@ InstanceIdentifier = str
 JSONPointer = str
 """JSON Pointer [RFC6901]_."""
 
+XPath = str
+"""XPath 1.0 string [XPath]_."""
+
 ResourceIdentifier = str
 """RESTCONF resource identifier, see sec. `3.5.3`_ of [RFC8040]_."""
 
