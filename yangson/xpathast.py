@@ -380,7 +380,7 @@ class Literal(Expr):
 class Number(Expr):
 
     def __init__(self, value: float) -> None:
-        self.value = value
+        self.value = float(value)
 
     def __str__(self) -> XPath:
         return str(self.value)
@@ -486,7 +486,10 @@ class Step(Expr):
             return InstanceRoute([m])
         p0 = self.predicates[0]
         if isinstance(p0, Number):  # entry index
-            espec = EntryIndex(int(p0.value))
+            pos = p0.value
+            if pos < 1 or pos % 1 != 0:
+                raise XPathTypeError(f"invalid position: {pos}")
+            espec = EntryIndex(int(pos) - 1)
         elif p0.left.axis == Axis.self:  # leaf-list value
             espec = EntryValue(p0.right.value)
         else:                   # list keys
