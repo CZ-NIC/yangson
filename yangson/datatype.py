@@ -64,10 +64,12 @@ from .exceptions import (
 from .instance import InstanceIdParser, InstanceNode
 from .instroute import InstanceRoute
 from .nodeset import NodeSet
+from .parser import is_yang_identifier
 from .schemadata import SchemaContext
 from .statement import Statement
 from .typealiases import (
     InstanceIdentifier,
+    PrefName,
     QualName,
     RawScalar,
     ScalarValue,
@@ -753,12 +755,17 @@ class IdentityrefType(DataType[QualName, YangIdentifier]):
                 return False
         return True
 
-    def from_raw(self, raw: YangIdentifier) -> QualName | None:
+    def from_raw(self, raw: PrefName) -> QualName | None:
         try:
             i1, s, i2 = raw.partition(":")
         except AttributeError:
             return None
-        return (i2, i1) if s else (i1, self.sctx.default_ns)
+        if s:
+            return ((i2, i1) if is_yang_identifier(i1) and
+                    is_yang_identifier(i2) else None)
+        else:
+            return ((i1, self.sctx.default_ns) if is_yang_identifier(i1)
+                    else None)
 
     def parse_value(self, text: str) -> QualName | None:
         return self.from_raw(text)

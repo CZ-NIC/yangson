@@ -15,7 +15,7 @@
 # You should have received a copy of the GNU Lesser General Public License
 # along with Yangson.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Simple recursive-descent parser.
+"""Simple recursive-descent parser and other tools for lexical analysis.
 
 This module implements the following class:
 
@@ -33,6 +33,15 @@ from .typealiases import YangIdentifier
 TransitionTable = list[dict[str, Callable[[], int]]]
 """Transition table for a DFA."""
 
+# Reusable regular expressions and related predicates
+
+YANG_IDENT_RE = re.compile("[a-zA-Z_][a-zA-Z0-9_.-]*")
+"""Regular expression for a YANG identifier."""
+
+def is_yang_identifier(value: object) -> bool:
+    """Return whether value is a valid YANG identifier."""
+    return isinstance(value, str) and YANG_IDENT_RE.fullmatch(value) is not None
+
 
 class Parser:
 
@@ -41,9 +50,6 @@ class Parser:
     # Class variables
 
     _UINT: ClassVar[str] = "[0-9]+"
-    ident_re: ClassVar[re.Pattern[str]] = re.compile(
-        "[a-zA-Z_][a-zA-Z0-9_.-]*")
-    """Regular expression for YANG identifier."""
     ws_re: ClassVar[re.Pattern[str]] = re.compile(r"[ \n\t\r]*")
     """Regular expression for whitespace."""
     uint_re: ClassVar[re.Pattern[str]] = re.compile(_UINT)
@@ -235,4 +241,4 @@ class Parser:
         Raises:
             UnexpectedInput: If no syntactically correct keyword is found.
         """
-        return self.match_regex(self.ident_re, True, "YANG identifier")
+        return self.match_regex(YANG_IDENT_RE, True, "YANG identifier")
