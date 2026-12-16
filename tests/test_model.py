@@ -22,6 +22,7 @@ from yangson.exceptions import (
     RawTypeError,
     SchemaError,
     UndefinedAnnotation,
+    UnexpectedInput,
     UnknownPrefix,
     XPathTypeError,
 )
@@ -525,6 +526,8 @@ def test_xpath(data_model, instance):
     lr = conta["testb:leafR"]
     with pytest.raises(InvalidXPath):
         xptest("foo()", "foo()")
+    with pytest.raises(UnexpectedInput):
+        xptest("/t:contA trailing", "/test:contA")
     with pytest.raises(NotSupported):
         xptest("id()", "id()")
     with pytest.raises(XPathTypeError):

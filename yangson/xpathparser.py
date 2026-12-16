@@ -103,7 +103,11 @@ class XPathParser(Parser):
                 that isn't supported by the implementation.
         """
         self.skip_ws()
-        return self._or_expr()
+        res = self._or_expr()
+        self.skip_ws()
+        if not self.at_end():
+            raise UnexpectedInput(self, "end of expression")
+        return res
 
     def _or_expr(self) -> Expr:
         op1 = self._and_expr()
@@ -360,28 +364,28 @@ class XPathParser(Parser):
         return res
 
     def _opt_arg(self) -> Expr | None:
-        return None if self.peek() == ")" else self.parse()
+        return None if self.peek() == ")" else self._or_expr()
 
     def _two_args(self) -> tuple[Expr, Expr]:
-        fst = self.parse()
+        fst = self._or_expr()
         self.char(",")
         self.skip_ws()
-        return fst, self.parse()
+        return fst, self._or_expr()
 
     def _func_bit_is_set(self) -> FuncBitIsSet:
         return FuncBitIsSet(*self._two_args())
 
     def _func_boolean(self) -> FuncBoolean:
-        return FuncBoolean(self.parse())
+        return FuncBoolean(self._or_expr())
 
     def _func_ceiling(self) -> FuncCeiling:
-        return FuncCeiling(self.parse())
+        return FuncCeiling(self._or_expr())
 
     def _func_concat(self) -> FuncConcat:
-        res = [self.parse()]
+        res = [self._or_expr()]
         while self.test_string(","):
             self.skip_ws()
-            res.append(self.parse())
+            res.append(self._or_expr())
         if len(res) < 2:
             raise InvalidXPath(self)
         return FuncConcat(res)
@@ -390,13 +394,13 @@ class XPathParser(Parser):
         return FuncContains(*self._two_args())
 
     def _func_count(self) -> FuncCount:
-        return FuncCount(self.parse())
+        return FuncCount(self._or_expr())
 
     def _func_current(self) -> FuncCurrent:
         return FuncCurrent()
 
     def _func_deref(self) -> FuncDeref:
-        return FuncDeref(self.parse())
+        return FuncDeref(self._or_expr())
 
     def _func_derived_from(self) -> FuncDerivedFrom:
         return FuncDerivedFrom(*self._two_args(), False, self.sctx)
@@ -405,13 +409,13 @@ class XPathParser(Parser):
         return FuncDerivedFrom(*self._two_args(), True, self.sctx)
 
     def _func_enum_value(self) -> FuncEnumValue:
-        return FuncEnumValue(self.parse())
+        return FuncEnumValue(self._or_expr())
 
     def _func_false(self) -> FuncFalse:
         return FuncFalse()
 
     def _func_floor(self) -> FuncFloor:
-        return FuncFloor(self.parse())
+        return FuncFloor(self._or_expr())
 
     def _func_last(self) -> FuncLast:
         return FuncLast()
@@ -426,7 +430,7 @@ class XPathParser(Parser):
         return FuncNormalizeSpace(self._opt_arg())
 
     def _func_not(self) -> FuncNot:
-        return FuncNot(self.parse())
+        return FuncNot(self._or_expr())
 
     def _func_number(self) -> FuncNumber:
         return FuncNumber(self._opt_arg())
@@ -438,7 +442,7 @@ class XPathParser(Parser):
         return FuncReMatch(*self._two_args())
 
     def _func_round(self) -> FuncRound:
-        return FuncRound(self.parse())
+        return FuncRound(self._or_expr())
 
     def _func_starts_with(self) -> FuncStartsWith:
         return FuncStartsWith(*self._two_args())
@@ -453,7 +457,7 @@ class XPathParser(Parser):
         string, start = self._two_args()
         if self.test_string(","):
             self.skip_ws()
-            length = self.parse()
+            length = self._or_expr()
         else:
             length = None
         return FuncSubstring(string, start, length)
@@ -465,13 +469,13 @@ class XPathParser(Parser):
         return FuncSubstringBefore(*self._two_args())
 
     def _func_sum(self) -> FuncSum:
-        return FuncSum(self.parse())
+        return FuncSum(self._or_expr())
 
     def _func_translate(self) -> FuncTranslate:
         s1, s2 = self._two_args()
         self.char(",")
         self.skip_ws()
-        return FuncTranslate(s1, s2, self.parse())
+        return FuncTranslate(s1, s2, self._or_expr())
 
     def _func_true(self) -> FuncTrue:
         return FuncTrue()
